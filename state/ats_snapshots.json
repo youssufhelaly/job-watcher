@@ -49,6 +49,7 @@
 "ats:ashby/benchling": [
 "jobs.ashbyhq.com/benchling/96370d1b-d35e-446b-8e26-dce088860099"
 ],
+"ats:ashby/cerebras": [],
 "ats:ashby/character": [],
 "ats:ashby/cinder": [],
 "ats:ashby/cognition": [],
@@ -63,6 +64,7 @@
 "ats:ashby/elevenlabs": [],
 "ats:ashby/fireworks": [],
 "ats:ashby/harvey": [],
+"ats:ashby/kalshi": [],
 "ats:ashby/langchain": [],
 "ats:ashby/linear": [],
 "ats:ashby/mercor": [
@@ -96,6 +98,7 @@
 "jobs.ashbyhq.com/pika/e135acb1-2a0b-47b4-81b2-3cb0f787657a"
 ],
 "ats:ashby/plaid": [],
+"ats:ashby/polymarket": [],
 "ats:ashby/poolside": [],
 "ats:ashby/posthog": [],
 "ats:ashby/ramp": [
@@ -143,6 +146,7 @@
 "ats:ashby/vanta": [],
 "ats:ashby/watershed": [],
 "ats:ashby/wealthsimple": [],
+"ats:ashby/worldlabs": [],
 "ats:ashby/writer": [],
 "ats:ashby/zip": [],
 "ats:deshaw/internships": [
@@ -384,6 +388,24 @@
 "ats:greenhouse/mwinternshipprogram": [
 "greenhouse.io/jobs/8606238002"
 ],
+"ats:greenhouse/neuralink": [
+"greenhouse.io/jobs/5469298003",
+"greenhouse.io/jobs/5469305003",
+"greenhouse.io/jobs/6083322003",
+"greenhouse.io/jobs/6283663003",
+"greenhouse.io/jobs/6514169003",
+"greenhouse.io/jobs/6545426003",
+"greenhouse.io/jobs/6569018003",
+"greenhouse.io/jobs/6594261003",
+"greenhouse.io/jobs/6594422003",
+"greenhouse.io/jobs/6607398003",
+"greenhouse.io/jobs/6648992003",
+"greenhouse.io/jobs/7090489003",
+"greenhouse.io/jobs/7565469003",
+"greenhouse.io/jobs/7666761003",
+"greenhouse.io/jobs/7702527003",
+"greenhouse.io/jobs/8197808003"
+],
 "ats:greenhouse/nuro": [],
 "ats:greenhouse/okta": [],
 "ats:greenhouse/optiverprivate": [],
@@ -460,6 +482,12 @@
 "greenhouse.io/jobs/4730845005",
 "greenhouse.io/jobs/4735665005"
 ],
+"ats:greenhouse/schonfeld": [
+"greenhouse.io/jobs/8171692",
+"greenhouse.io/jobs/8171696",
+"greenhouse.io/jobs/8171699",
+"greenhouse.io/jobs/8171703"
+],
 "ats:greenhouse/sigmacomputing": [
 "greenhouse.io/jobs/7850795003",
 "greenhouse.io/jobs/8001295003"
@@ -483,6 +511,7 @@
 "greenhouse.io/jobs/8332681",
 "greenhouse.io/jobs/8332683"
 ],
+"ats:greenhouse/tenstorrent": [],
 "ats:greenhouse/toast": [],
 "ats:greenhouse/togetherai": [
 "greenhouse.io/jobs/5271149007"
