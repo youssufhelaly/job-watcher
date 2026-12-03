@@ -23,7 +23,9 @@ from check_jobs import (
     SOURCES,
     DRY_RUN,
     _atomic_write,
+    _clean_display_company,
     _post_discord,
+    company_tier_for_row,
     keep_row,
     source_id,
 )
@@ -46,12 +48,12 @@ def _clip(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-def send_notification(title: str, message: str) -> bool:
+def send_notification(title: str, message: str, color: int = 0x5865F2) -> bool:
     """True once Discord has the message (bot or webhook, or dry run)."""
     embed = {
         "title": _clip(title, 256),
         "description": _clip(message, 4096),
-        "color": 0x5865F2,
+        "color": color,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
     return _post_discord({"embeds": [embed]}) is not None
@@ -99,20 +101,52 @@ def main() -> int:
     since = load_watermark()
     recent = read_entries(since)
 
+    digest_color = 0x5865F2
     if not recent:
         message = "No new postings since the last rundown."
     else:
-        lines = []
+        sections = [
+            ("S", "\U0001F451 S-TIER · ELITE"),
+            ("A", "\U0001F48E A-TIER · GREAT"),
+            ("B", "\U0001F539 B-TIER · AUTODESK LEVEL"),
+            ("E", "\u26A1 ARGUABLE · HIGH PAY / NOTABLE"),
+            (None, "OTHER"),
+        ]
+        grouped: dict[str | None, list[dict]] = {k: [] for k, _ in sections}
+        best_tier = None
         for e in recent:
-            cells = e.get("cells", [])
-            label = " — ".join(cells[:2]) if len(cells) >= 2 else (cells[0] if cells else "New posting")
-            tag = e.get("source") or e.get("repo") or "unknown"
-            lines.append(f"• [{tag}] {label}")
-        message = f"{len(recent)} new posting(s) since the last rundown:\n" + "\n".join(lines[:25])
-        if len(lines) > 25:
-            message += f"\n…and {len(lines) - 25} more."
+            row = {"cells": e.get("cells") or [], "link": e.get("link")}
+            ti = company_tier_for_row(row)
+            grouped[ti.tier].append(e)
+            if ti.tier is not None and (best_tier is None or ti.sort_key < best_tier.sort_key):
+                best_tier = ti
+        if best_tier is not None:
+            digest_color = best_tier.color
 
-    if not send_notification("Daily internship rundown", message):
+        parts = [f"**{len(recent)} new Autodesk+ posting(s)** since the last rundown:"]
+        shown = 0
+        max_total = 35
+        for key, heading in sections:
+            items = grouped[key]
+            if not items:
+                continue
+            parts.append(f"\n**{heading} ({len(items)})**")
+            for e in items:
+                if shown >= max_total:
+                    break
+                cells = e.get("cells") or []
+                co = _clean_display_company(cells[0] if cells else "")
+                role = cells[1] if len(cells) >= 2 else "New posting"
+                loc = f" · {cells[2]}" if len(cells) >= 3 and cells[2] else ""
+                parts.append(f"• **{co}** — {role}{loc}")
+                shown += 1
+            if shown >= max_total:
+                break
+        if len(recent) > shown:
+            parts.append(f"\n…and {len(recent) - shown} more.")
+        message = "\n".join(parts)
+
+    if not send_notification("Daily internship rundown", message, color=digest_color):
         # Watermark untouched, so the next digest covers these too.
         print("::error::Digest could not be delivered to Discord.")
         return 1

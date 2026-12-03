@@ -53,6 +53,12 @@ from ats_sources import (
     load_watchlist,
     poll_ats_watchlist,
 )
+from company_tiers import (
+    CompanyTierResult,
+    company_meets_bar,
+    get_classifier,
+    get_min_company_tier,
+)
 
 # ---------------------------------------------------------------------------
 # 1. CONFIG -- replace with your four repos, "owner/repo" format
@@ -248,11 +254,27 @@ ALLOWED_REGIONS = None if _allowed.strip().lower() == "all" else {
     r.strip() for r in _allowed.split(",") if r.strip()
 }
 
+# Minimum company quality tier worth alerting on, benchmarked against
+# Autodesk ("B"). "B" keeps S (Elite), A (Great), B (Autodesk level), and
+# E (unlisted high-pay >= $35/hr or prestige-marked arguables). Set to
+# "A" or "S" to tighten further, or "all" to disable company filtering.
+MIN_COMPANY_TIER = get_min_company_tier()
+
+
+def company_tier_for_row(row: dict) -> CompanyTierResult:
+    """Resolve the company's prestige tier (S / A / B / E / None)."""
+    cells = row.get("cells") or []
+    company = cells[0] if cells else ""
+    pay_text = cells[3] if len(cells) > 3 else ""
+    return get_classifier().classify_company(company, pay_text=pay_text)
+
 
 def keep_row(row: dict, mode: str, label: str = "") -> bool:
     cells = row.get("cells") or []
+    company = cells[0] if cells else ""
     role = cells[1] if len(cells) > 1 else ""
     location = cells[2] if len(cells) > 2 else ""
+    pay_text = cells[3] if len(cells) > 3 else ""
 
     # Checked across every cell, not just the role: these repos put the
     # marker in whichever column held the apply link.
@@ -266,6 +288,12 @@ def keep_row(row: dict, mode: str, label: str = "") -> bool:
     # is. Kept: a stray foreign posting is cheaper than a missed US one.
     region = region_of(label, location, row.get("link"), role)
     if ALLOWED_REGIONS is not None and region is not None and region not in ALLOWED_REGIONS:
+        return False
+
+    # Company quality floor (default "B" = Autodesk level and above).
+    if MIN_COMPANY_TIER != "ALL" and not company_meets_bar(
+        company, pay_text=pay_text, min_tier=MIN_COMPANY_TIER
+    ):
         return False
 
     if mode == "all":
@@ -700,23 +728,16 @@ def _region_tags(label: str, location: str, link: str | None = None,
 
 
 def classify(repo: str, label: str, row: dict) -> list[str]:
-    """Tags for one posting, in reading order: who / what / who-can / where."""
+    """Tags for one posting, in reading order: tier / domain / eligibility / source / region."""
     cells = row.get("cells") or []
-    company = cells[0] if cells else ""
     role = cells[1] if len(cells) > 1 else ""
     location = cells[2] if len(cells) > 2 else ""
 
     tags = []
 
-    # Anchored to the start of the name ("GE Vernova", "Mistral AI"), so a
-    # tier word inside someone else's name doesn't count: "H&R Block" is
-    # not Block, "Robert Bosch Venture Capital" is not Bosch.
-    lead = re.sub(r"^[^A-Za-z0-9]+", "", company)   # "🔥ByteDance"
-    if lead.lower() not in NOT_TIERED:
-        for tag, pattern in _TIER_RES:
-            if pattern.match(lead):
-                tags.append(tag)
-                break      # one tier per company
+    tier_info = company_tier_for_row(row)
+    if tier_info.tier is not None:
+        tags.append(f"{tier_info.emoji} {tier_info.label}")
 
     hw_tag = ROLE_DOMAINS[1][0]
     domains = []
@@ -1858,6 +1879,12 @@ def build_apply_button(row: dict) -> list | None:
     }]
 
 
+def _clean_display_company(company: str) -> str:
+    """Strip leading aggregator flair (e.g. '🔥') so our own tier badge doesn't double up."""
+    cleaned = re.sub(r"^[^A-Za-z0-9]+", "", (company or "").strip()).strip()
+    return cleaned or (company or "").strip() or "Unknown"
+
+
 def build_job_embed(repo: str, row: dict, label: str | None = None,
                     apply_field: bool | None = None) -> dict:
     # With a real Apply button on the message, the Apply field inside the
@@ -1867,16 +1894,30 @@ def build_job_embed(repo: str, row: dict, label: str | None = None,
         apply_field = not POST_AS_BOT
 
     cells = row["cells"]
-    company = cells[0] if cells else "Unknown"
+    raw_company = cells[0] if cells else "Unknown"
+    company = _clean_display_company(raw_company)
     role = cells[1] if len(cells) > 1 else "New posting"
+    tier_info = company_tier_for_row(row)
+
+    # Color and top author banner reflect company quality tier so S-tier
+    # (Gold), A-tier (Purple), B-tier/Autodesk-level (Teal), and Arguable
+    # high-pay (Amber) cards are visually unmistakable at a glance.
+    if tier_info.tier is not None:
+        title_text = f"{tier_info.emoji} {company} \u2014 {role}"
+        color = tier_info.color
+    else:
+        title_text = f"{company} \u2014 {role}"
+        color = DISCORD_COLORS.get(repo, 0x99AAB5)
 
     embed = {
-        "title": _clip(f"{company} \u2014 {role}", MAX_EMBED_TITLE),
-        "color": DISCORD_COLORS.get(repo, 0x99AAB5),
+        "title": _clip(title_text, MAX_EMBED_TITLE),
+        "color": color,
         "footer": {"text": label or repo.split("/")[-1]},
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "fields": [],
     }
+    if tier_info.tier is not None:
+        embed["author"] = {"name": f"{tier_info.emoji} {tier_info.label}"}
     link = safe_link(row)
     if link:
         embed["url"] = link
@@ -1917,10 +1958,14 @@ MAX_PUSH_LINE = 150
 
 
 def push_line(item: dict) -> str:
-    """The one line you'll read on your phone: company, then role."""
-    cells = item["row"]["cells"]
-    company = (cells[0] if cells else "").strip() or "Unknown"
+    """The one line you'll read on your phone: tier badge, company, then role."""
+    row = item["row"]
+    cells = row["cells"]
+    company = _clean_display_company(cells[0] if cells else "")
     role = (cells[1] if len(cells) > 1 else "").strip() or "New posting"
+    tier_info = company_tier_for_row(row)
+    if tier_info.tier is not None:
+        return _clip(f"{tier_info.emoji} [{tier_info.short}] {company} — {role}", MAX_PUSH_LINE)
     return _clip(f"{company} — {role}", MAX_PUSH_LINE)
 
 
@@ -1933,6 +1978,9 @@ def _nonce(item: dict) -> str:
 def send_jobs_to_discord(pending: list[dict], on_delivered=None) -> list[dict]:
     """Post every new job as its own Discord card, one per message.
 
+    Sorted stably by company tier (S -> A -> B -> E) so elite drops appear
+    grouped together at the top of each delivery batch.
+
     Returns the items that actually reached Discord. Anything missing from
     that list must NOT be written to the ledger -- leaving it out is what
     makes the next run retry it instead of dropping it silently.
@@ -1941,9 +1989,10 @@ def send_jobs_to_discord(pending: list[dict], on_delivered=None) -> list[dict]:
     caller can record it at once: a run that dies halfway must not forget
     the cards it already sent, or the next run posts them all again.
     """
+    ordered = sorted(pending, key=lambda it: company_tier_for_row(it["row"]).sort_key)
     delivered = []
 
-    for i, item in enumerate(pending):
+    for i, item in enumerate(ordered):
         payload = {
             "embeds": [build_job_embed(item["repo"], item["row"], item.get("label"))],
             # Phone notifications show content, not the embed.
@@ -1976,7 +2025,7 @@ def send_jobs_to_discord(pending: list[dict], on_delivered=None) -> list[dict]:
         else:
             print("Posting failed to send; it will be retried next run.")
         # Stay comfortably under the webhook rate limit between messages.
-        if i + 1 < len(pending):
+        if i + 1 < len(ordered):
             time.sleep(1.2)
 
     return delivered

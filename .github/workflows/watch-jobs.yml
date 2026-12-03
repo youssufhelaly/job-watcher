@@ -66,6 +66,9 @@ jobs:
           ALLOWED_REGIONS: "USA,Canada"
           # Only post jobs strictly less than 2 days old (0d / 1d).
           MAX_AGE_DAYS: "2"
+          # Company quality floor benchmarked against Autodesk ("B").
+          # Keeps S (Elite), A (Great), B (Autodesk level), + high-pay/🔥 arguables.
+          MIN_COMPANY_TIER: "B"
           # Poll ats_watchlist.json directly via public ATS/career JSON APIs.
           ENABLE_DIRECT_ATS: "1"
           # 'full' polls all ATS boards + GitHub lists; 'fast' polls priority='fast' boards only.
