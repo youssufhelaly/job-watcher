@@ -15,12 +15,24 @@ const BACKOFF_MS = [2000, 5000];   // waits between attempt 1->2 and 2->3
 // every time.
 const PERSISTENT_ALERT_HOURS = 3;
 const PERSISTENT = new Set([401, 403, 404, "misconfigured"]);
+const ALLOWED_LANES = new Set(["full", "fast"]);
+
+function laneForCron(event) {
+  const cron = typeof event?.cron === "string" ? event.cron.trim() : "";
+  if (cron === "0,30 * * * *") return "full";
+  if (cron.startsWith("5,10,")) return "fast";
+  // Fallback when cron string is absent (e.g. unit tests): :00 and :30 are
+  // full sweeps, every other 5-minute tick is fast lane.
+  const t = new Date(event?.scheduledTime ?? Date.now());
+  return t.getUTCMinutes() % 30 === 0 ? "full" : "fast";
+}
 
 export default {
   async scheduled(event, env, ctx) {
     // waitUntil keeps the Worker alive through the retries; without it the
     // runtime can tear us down as soon as scheduled() returns.
-    ctx.waitUntil(run(env, "cron", event.scheduledTime));
+    const lane = laneForCron(event);
+    ctx.waitUntil(run(env, "cron", event.scheduledTime, lane));
   },
 
   async fetch(request, env) {
@@ -30,8 +42,11 @@ export default {
       return json(200, {
         worker: "job-watcher-trigger",
         target: `${env.GITHUB_OWNER}/${env.GITHUB_REPO}/${env.GITHUB_WORKFLOW}@${env.GITHUB_REF}`,
-        schedule: "*/30 * * * *",
-        manual_trigger: env.TRIGGER_SECRET ? "POST /trigger" : "disabled (TRIGGER_SECRET unset)",
+        schedules: {
+          full: "0,30 * * * *",
+          fast: "5,10,15,20,25,35,40,45,50,55 13-23 * * 1-5",
+        },
+        manual_trigger: env.TRIGGER_SECRET ? "POST /trigger[?lane=full|fast]" : "disabled (TRIGGER_SECRET unset)",
       });
     }
 
@@ -45,7 +60,11 @@ export default {
       if (!(await secretsMatch(presented, env.TRIGGER_SECRET))) {
         return json(401, { error: "Bad or missing bearer token." });
       }
-      const result = await run(env, "manual");
+      const rawLane = (url.searchParams.get("lane") || "full").trim().toLowerCase();
+      if (!ALLOWED_LANES.has(rawLane)) {
+        return json(400, { error: "Invalid lane. Expected 'full' or 'fast'." });
+      }
+      const result = await run(env, "manual", undefined, rawLane);
       return json(result.ok ? 200 : 502, result);
     }
 
@@ -57,14 +76,15 @@ function shouldAlert(kind, source, scheduledTime) {
   if (source !== "cron" || !PERSISTENT.has(kind)) return true;
   const t = new Date(scheduledTime ?? Date.now());
   // Alert only on the top-of-hour tick (:00) every PERSISTENT_ALERT_HOURS,
-  // so changing cron frequency (e.g. */15 vs */30) never double-alerts.
+  // so changing cron frequency (e.g. */5 vs */30) never double-alerts.
   return t.getUTCHours() % PERSISTENT_ALERT_HOURS === 0 && t.getUTCMinutes() === 0;
 }
 
-async function run(env, source, scheduledTime) {
+async function run(env, source, scheduledTime, lane = "full") {
+  const safeLane = ALLOWED_LANES.has(lane) ? lane : "full";
   if (!env.GITHUB_TOKEN) {
     const error = "GITHUB_TOKEN is not set. Run: npx wrangler secret put GITHUB_TOKEN";
-    log("error", { event: "misconfigured", source, error });
+    log("error", { event: "misconfigured", source, lane: safeLane, error });
     if (shouldAlert("misconfigured", source, scheduledTime)) {
       await alert(env, `job-watcher trigger is misconfigured: ${error}`);
     }
@@ -89,7 +109,7 @@ async function run(env, source, scheduledTime) {
           // GitHub rejects API calls without a User-Agent.
           "User-Agent": "job-watcher-trigger",
         },
-        body: JSON.stringify({ ref: env.GITHUB_REF }),
+        body: JSON.stringify({ ref: env.GITHUB_REF, inputs: { lane: safeLane } }),
       });
       status = res.status;
       body = status === 204 ? "" : (await res.text()).slice(0, 500);
@@ -99,12 +119,12 @@ async function run(env, source, scheduledTime) {
     }
 
     if (status === 204) {
-      log("log", { event: "dispatched", workflow: env.GITHUB_WORKFLOW, source, attempt });
-      return { ok: true, source, attempt };
+      log("log", { event: "dispatched", workflow: env.GITHUB_WORKFLOW, lane: safeLane, source, attempt });
+      return { ok: true, lane: safeLane, source, attempt };
     }
 
     last = { status, body };
-    log("error", { event: "dispatch_failed", source, attempt, of: ATTEMPTS, status, body });
+    log("error", { event: "dispatch_failed", source, lane: safeLane, attempt, of: ATTEMPTS, status, body });
 
     // A dead or under-scoped token will fail identically forever -- retrying
     // wastes time and delays the alert that actually needs a human.

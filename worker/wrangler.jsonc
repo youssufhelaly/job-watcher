@@ -8,8 +8,15 @@
   // (5 runs landed in the first 15 hours of a "*/15" cron, averaging one every
   // ~2.6 hours). Cloudflare's scheduler is punctual, so the cron lives here and
   // watch-jobs.yml is dispatched over the API instead.
+  // Two-lane schedule:
+  //   - :00 and :30 (24/7) -> "full" lane (all 176 ATS boards + all GitHub lists)
+  //   - every 5 min in between, Mon-Fri 13:00-23:59 UTC (~8am-7pm ET)
+  //     -> "fast" lane (~42 priority dream-company ATS boards only, ~5-8s poll)
   "triggers": {
-    "crons": []
+    "crons": [
+      "0,30 * * * *",
+      "5,10,15,20,25,35,40,45,50,55 13-23 * * 1-5"
+    ]
   },
 
   // Cron is the only trigger this Worker needs, so it gets no public URL at

@@ -64,9 +64,22 @@ check(
   calls[0].url,
 );
 check("sends ref=main", JSON.parse(calls[0].opts.body).ref === "main");
+check("default dispatch sends lane=full", JSON.parse(calls[0].opts.body).inputs?.lane === "full");
 check("sends bearer token", calls[0].opts.headers.Authorization === "Bearer fake-token");
 check("sends User-Agent", !!calls[0].opts.headers["User-Agent"]);
 check("no alert on success", alerts.length === 0, JSON.stringify(alerts));
+
+// --- 1b. manual fast lane + invalid lane validation ---------------------
+mock(() => new Response(null, { status: 204 }));
+res = await worker.fetch(post("/trigger?lane=fast", "Bearer s3cret"), BASE_ENV);
+body = await res.json();
+check("manual ?lane=fast -> ok", res.status === 200 && body.ok === true && body.lane === "fast", JSON.stringify(body));
+check("manual ?lane=fast sends inputs.lane=fast", JSON.parse(calls[0].opts.body).inputs?.lane === "fast");
+
+mock(() => new Response(null, { status: 204 }));
+res = await worker.fetch(post("/trigger?lane=invalid", "Bearer s3cret"), BASE_ENV);
+check("invalid lane -> 400", res.status === 400);
+check("invalid lane -> no dispatch", calls.length === 0);
 
 // --- 2. dead token: fail fast, alert ------------------------------------
 mock(() => new Response('{"message":"Bad credentials"}', { status: 401 }));
@@ -128,10 +141,16 @@ body = await (await worker.fetch(post("/trigger", "Bearer s3cret"), { ...BASE_EN
 check("missing PAT -> no API call", calls.length === 0, `got ${calls.length}`);
 check("missing PAT alerts", alerts.length === 1, JSON.stringify(alerts));
 
-// --- 9. cron path ------------------------------------------------------
+// --- 9. cron path (full vs fast lane routing) ---------------------------
 mock(() => new Response(null, { status: 204 }));
-await worker.scheduled({}, BASE_ENV, ctx);
-check("cron dispatches", calls.length === 1, `got ${calls.length}`);
+await worker.scheduled({ cron: "0,30 * * * *", scheduledTime: Date.parse("2026-10-01T14:00:00Z") }, BASE_ENV, ctx);
+check("full cron dispatches", calls.length === 1, `got ${calls.length}`);
+check("full cron sends lane=full", JSON.parse(calls[0].opts.body).inputs?.lane === "full");
+
+mock(() => new Response(null, { status: 204 }));
+await worker.scheduled({ cron: "5,10,15,20,25,35,40,45,50,55 13-23 * * 1-5", scheduledTime: Date.parse("2026-10-01T14:05:00Z") }, BASE_ENV, ctx);
+check("fast cron dispatches", calls.length === 1, `got ${calls.length}`);
+check("fast cron sends lane=fast", JSON.parse(calls[0].opts.body).inputs?.lane === "fast");
 
 // --- 9b. persistent failures alert every few hours, not every tick -----
 let pending;

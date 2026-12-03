@@ -6,7 +6,16 @@ name: Watch for new internship postings
 # Cloudflare Worker in worker/, which calls the workflow_dispatch API.
 # See "Scheduling" in the README.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: "Poll lane: 'full' (all ATS boards + GitHub lists) or 'fast' (priority dream-company ATS boards only)"
+        required: false
+        default: "full"
+        type: choice
+        options:
+          - full
+          - fast
 
 permissions:
   contents: write   # needed so the workflow can commit the updated snapshot state
@@ -57,6 +66,10 @@ jobs:
           ALLOWED_REGIONS: "USA,Canada"
           # Only post jobs strictly less than 2 days old (0d / 1d).
           MAX_AGE_DAYS: "2"
+          # Poll ats_watchlist.json directly via public ATS/career JSON APIs.
+          ENABLE_DIRECT_ATS: "1"
+          # 'full' polls all ATS boards + GitHub lists; 'fast' polls priority='fast' boards only.
+          WATCH_LANE: ${{ inputs.lane || 'full' }}
         run: python check_jobs.py
 
       # always(): the script exits non-zero when it needs attention (failed

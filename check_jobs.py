@@ -44,6 +44,16 @@ from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 
+from ats_sources import (
+    ATS_REPO_ID,
+    WATCHLIST_FILE,
+    ats_display_label,
+    ats_source_id,
+    filter_watchlist_lane,
+    load_watchlist,
+    poll_ats_watchlist,
+)
+
 # ---------------------------------------------------------------------------
 # 1. CONFIG -- replace with your four repos, "owner/repo" format
 # ---------------------------------------------------------------------------
@@ -288,6 +298,9 @@ COMPANY_TIERS = [
         "cohere", "scale ai", "perplexity", "xai", "hugging face",
         "figure", "waymo", "cruise", "midjourney", "runway",
         "character.ai", "inflection", "adept", "sakana",
+        "thinking machines", "poolside", "physical intelligence",
+        "elevenlabs", "modal", "harvey", "cognition", "together ai",
+        "fireworks ai", "baseten", "applied intuition",
     ]),
     ("\U0001F4C8 Quant", [
         "jane street", "citadel", "citadel securities", "two sigma",
@@ -734,6 +747,9 @@ def classify(repo: str, label: str, row: dict) -> list[str]:
         # filed on a new-grad list and may really be full-time.
         tags.append("⚠️ Filed new-grad")
 
+    if repo == ATS_REPO_ID:
+        tags.append("\u26a1 Direct")
+
     tags.extend(_region_tags(label, location, row.get("link"), role))
     return tags
 
@@ -745,6 +761,13 @@ REPOS = sorted({repo for repo, _, _ in SOURCES})
 STATE_DIR = Path("state")
 LOG_FILE = STATE_DIR / "new_jobs_log.jsonl"
 LEDGER_FILE = STATE_DIR / "notified.json"
+ATS_SNAPSHOTS_FILE = STATE_DIR / "ats_snapshots.json"
+ENABLE_DIRECT_ATS = os.environ.get("ENABLE_DIRECT_ATS", "1") != "0"
+# "full" polls all ATS boards + all GitHub repos; "fast" polls only the
+# priority='fast' dream-company ATS boards so weekday 5-min ticks stay snappy.
+WATCH_LANE = os.environ.get("WATCH_LANE", "full").strip().lower()
+if WATCH_LANE not in ("full", "fast"):
+    WATCH_LANE = "full"
 # Postings a run found but couldn't deliver, keyed like the ledger. They
 # are retried whatever their age -- without this, a two-day Discord
 # outage would age them past MAX_AGE_DAYS and drop them for good.
@@ -991,6 +1014,15 @@ _UUID_JOB = re.compile(r"^(/[^/]+/[0-9a-f-]{36})(?:/(?:application|apply))?$")
 _SMARTRECRUITERS_JOB = re.compile(r"^(/[^/]+/\d+)(?:-[^/]*)?$")
 _BYTEDANCE_JOB = re.compile(r"^(?:/[a-z]{2})?/(?:position|search)/(\d+)(?:/detail)?$")
 _MICROSOFT_JOB = re.compile(r"^/careers/job/(\d+)$")
+_AMAZON_JOB = re.compile(r"^(?:/[a-z]{2}(?:-[a-z]{2})?)?/jobs/(\d+)(?:/|$)")
+_GOOGLE_JOB = re.compile(r"^/about/careers/applications/jobs/results/(\d+)(?:-[^/]*)?(?:/|$)")
+_ORACLE_JOB = re.compile(r"^/hcmui/candidateexperience/[^/]+/sites/[^/]+/job/(\d+)(?:/|$)")
+_EIGHTFOLD_JOB = re.compile(r"^/careers/job/(\d+)(?:/|$)")
+_EIGHTFOLD_CUSTOM_HOSTS = {
+    "explore.jobs.netflix.net",
+    "careers.qualcomm.com",
+    "jobs.ericsson.com",
+}
 
 
 _ICIMS_PREFIX_RE = re.compile(
@@ -1073,6 +1105,23 @@ def _canonical_job_path(host: str, path: str, query: dict,
         m = _MICROSOFT_JOB.match(path)
         pid = m.group(1) if m else (one.get("pid") if path == "/careers" else None)
         if pid:
+            return host, f"/careers/job/{pid}", {}
+    if host == "amazon.jobs":
+        m = _AMAZON_JOB.match(path)
+        if m:
+            return host, f"/jobs/{m.group(1)}", {}
+    if host == "google.com":
+        m = _GOOGLE_JOB.match(path)
+        if m:
+            return host, f"/about/careers/applications/jobs/results/{m.group(1)}", {}
+    if host.endswith(".oraclecloud.com"):
+        m = _ORACLE_JOB.match(path)
+        if m:
+            return host, f"/job/{m.group(1)}", {}
+    if host.endswith(".eightfold.ai") or host in _EIGHTFOLD_CUSTOM_HOSTS:
+        m = _EIGHTFOLD_JOB.match(path)
+        pid = m.group(1) if m else (one.get("pid") if path == "/careers" else None)
+        if pid and pid.isdigit():
             return host, f"/careers/job/{pid}", {}
     return host, path, query
 
@@ -1626,6 +1675,7 @@ DISCORD_COLORS = {
     "vanshb03/Summer2027-Internships": 0x57F287,       # green
     "speedyapply/2027-SWE-College-Jobs": 0xFEE75C,     # yellow
     "speedyapply/2027-AI-College-Jobs": 0xEB459E,      # pink
+    ATS_REPO_ID: 0x00D1B2,                             # teal (direct ATS)
 }
 
 # Discord's documented hard caps. Exceeding any of these makes the whole
@@ -1984,6 +2034,20 @@ def main():
     now_dt = datetime.now(timezone.utc)
     now = now_dt.isoformat()
 
+    full_ats_watchlist = []
+    watchlist_err = None
+    if ENABLE_DIRECT_ATS:
+        try:
+            full_ats_watchlist = load_watchlist(WATCHLIST_FILE)
+        except Exception as e:
+            watchlist_err = f"could not load {WATCHLIST_FILE.name}: {e}"
+            print(f"::error::{watchlist_err}")
+    ats_watchlist = filter_watchlist_lane(full_ats_watchlist, WATCH_LANE)
+    run_github_sources = (WATCH_LANE != "fast")
+    if WATCH_LANE == "fast":
+        print(f"Lane=fast: polling {len(ats_watchlist)} priority ATS board(s) only.")
+    ats_snapshots = _load_json_dict(ATS_SNAPSHOTS_FILE)
+
     # Pre-pass: when rebuilding a corrupt ledger, seed from ALL existing
     # snapshots BEFORE fetching/diffing any source, so cross-repo dedup
     # works regardless of SOURCES order and a fetch failure cannot drop
@@ -1997,6 +2061,11 @@ def main():
                 for row in extract_rows(old_text):
                     if keep_row(row, mode, label):
                         ledger.setdefault(ledger_key(repo, row), now)
+        for _keys in ats_snapshots.values():
+            if isinstance(_keys, list):
+                for _k in _keys:
+                    if isinstance(_k, str):
+                        ledger.setdefault(_k, now)
 
     undelivered = {}
     for k, v in _load_json_dict(UNDELIVERED_FILE).items():
@@ -2011,11 +2080,15 @@ def main():
         undelivered[k] = v
 
     fetch_failures = _load_json_dict(FETCH_FAILURES_FILE)
-    # Remove any stale owner-less keys left over from before source_id()
-    # included the repo owner.
-    valid_labels = {source_id(r, p) for r, p, _ in SOURCES}
+    # Remove any stale owner-less keys or boards deleted from ats_watchlist.json.
+    # Uses the FULL watchlist even during fast-lane runs so non-fast boards are
+    # never pruned from fetch_failures or ats_snapshots.
+    active_ats_keys = {ats_source_id(e) for e in full_ats_watchlist}
+    valid_labels = {source_id(r, p) for r, p, _ in SOURCES} | active_ats_keys
     fetch_failures = {k: v for k, v in fetch_failures.items() if k in valid_labels}
     fetched = 0
+    ats_fetched = 0
+    ats_failed_fetch = 0
 
     pending = []          # rows that are new AND not already in the ledger
     seen_this_run = set() # guards against the same URL arriving from two repos
@@ -2025,9 +2098,92 @@ def main():
     # row from the next run's diff, and the ledger wouldn't catch it either
     # because an undelivered posting is deliberately never recorded there.
     snapshots = {}        # state_file -> new file text, written at the end
+    ats_snapshots_updates = {}  # ats_source_key -> sorted list of current keys
     relabelled = 0        # ledger entries moved onto the post-"↳" key format
 
-    for repo, path, mode in SOURCES:
+    # Poll direct ATS boards FIRST so already-seeded direct boards win over
+    # secondary GitHub aggregators whenever both catch a job in the same run
+    # (cleaner direct URLs, no shortlinks, and instant "⚡ Direct" tagging).
+    if ats_watchlist:
+        ats_t0 = time.monotonic()
+        ats_seeded_boards = 0
+        ats_seeded_rows = 0
+        ats_new_count = 0
+        for entry, raw_rows, err in poll_ats_watchlist(ats_watchlist, now=now_dt):
+            src_key = ats_source_id(entry)
+            display_label = ats_display_label(entry)
+            if err is not None:
+                fetch_failures[src_key] = int(fetch_failures.get(src_key, 0)) + 1
+                ats_failed_fetch += 1
+                print(f"Failed to fetch {src_key} ({fetch_failures[src_key]} run(s) in a row): {err}")
+                continue
+            ats_fetched += 1
+            fetch_failures.pop(src_key, None)
+
+            rows = []
+            for raw in (raw_rows or []):
+                row = {
+                    "cells": raw["cells"],
+                    "link": raw["link"],
+                    "key": _row_identity(raw["cells"], raw["link"]),
+                }
+                row["sig"] = role_signature(row)
+                if keep_row(row, "all", display_label):
+                    rows.append(row)
+
+            current_keys = sorted({ledger_key(ATS_REPO_ID, r) for r in rows})
+
+            # Seed any brand-new ATS board (or a fresh install) silently into
+            # ats_snapshots.json so adding companies never floods Discord.
+            # On a normal (non-global-seeding) run we deliberately leave newly
+            # seeded boards OUT of `ledger`, so if a fresh job also arrived on
+            # SimplifyJobs in this exact same run, SimplifyJobs can still post it.
+            if seeding or src_key not in ats_snapshots:
+                if seeding:
+                    for k in current_keys:
+                        ledger[k] = now
+                ats_snapshots_updates[src_key] = current_keys
+                ats_seeded_boards += 1
+                ats_seeded_rows += len(current_keys)
+                continue
+
+            prev_keys = set(ats_snapshots.get(src_key) or [])
+            for r in rows:
+                if is_fresh(r):
+                    active_fresh_keys.add(ledger_key(ATS_REPO_ID, r))
+
+            candidates = [
+                r for r in rows
+                if ledger_key(ATS_REPO_ID, r) not in prev_keys
+                or ledger_key(ATS_REPO_ID, r) in undelivered
+            ]
+            for r in candidates:
+                if not is_fresh(r):
+                    undelivered.pop(ledger_key(ATS_REPO_ID, r), None)
+            candidates = [r for r in candidates if is_fresh(r)]
+
+            for r in candidates:
+                k = ledger_key(ATS_REPO_ID, r)
+                if k in ledger or k in seen_this_run:
+                    continue
+                seen_this_run.add(k)
+                pending.append({
+                    "repo": ATS_REPO_ID,
+                    "label": display_label,
+                    "row": r,
+                    "ats_source_key": src_key,
+                })
+                ats_new_count += 1
+
+            ats_snapshots_updates[src_key] = current_keys
+
+        ats_elapsed = time.monotonic() - ats_t0
+        print(f"Direct ATS ({WATCH_LANE}): polled {len(ats_watchlist)} boards in {ats_elapsed:.1f}s "
+              f"({ats_fetched} ok, {ats_failed_fetch} failed, "
+              f"{ats_seeded_boards} newly seeded [{ats_seeded_rows} jobs], "
+              f"{ats_new_count} new fresh candidate(s)).")
+
+    for repo, path, mode in (SOURCES if run_github_sources else []):
         label = source_id(repo, path)
         state_file = STATE_DIR / (f"{repo}_{path}".replace("/", "_").replace(".md", "") + ".txt")
         try:
@@ -2131,14 +2287,20 @@ def main():
 
     _save_json_dict(FETCH_FAILURES_FILE, fetch_failures)
     problems = []
-    if fetched == 0:
+    if watchlist_err:
+        problems.append(watchlist_err)
+    if fetched == 0 and ats_fetched == 0:
         problems.append("every source failed to fetch")
     stuck = sorted(l for l, n in fetch_failures.items() if int(n) >= FETCH_ALERT_AFTER)
     if stuck:
         problems.append(f"no successful fetch in {FETCH_ALERT_AFTER}+ runs for: {', '.join(stuck)} "
-                        "(renamed, archived or moved? check SOURCES)")
+                        "(renamed, archived or moved? check SOURCES / ats_watchlist.json)")
 
     if seeding:
+        if ats_snapshots_updates:
+            merged_ats = {k: v for k, v in ats_snapshots.items() if k in active_ats_keys}
+            merged_ats.update(ats_snapshots_updates)
+            _save_json_dict(ATS_SNAPSHOTS_FILE, merged_ats)
         save_ledger(ledger)
         print(f"Ledger seeded with {len(ledger)} postings. Future runs will notify only on genuinely new ones.")
         return _finish(problems)
@@ -2210,11 +2372,12 @@ def main():
         if short_k:
             undelivered.setdefault(short_k, now)
             failed_keys.add(short_k)
-    stale_sources = {item["state_file"] for item in failed}
+    stale_sources = {item["state_file"] for item in failed if item.get("state_file")}
+    stale_ats_sources = {item["ats_source_key"] for item in failed if item.get("ats_source_key")}
 
     # Prune undelivered entries that disappeared, closed, or aged out upstream
-    # when every source was successfully inspected this run.
-    if fetched == len(SOURCES):
+    # only on a full sweep where every enabled source succeeded.
+    if run_github_sources and fetched == len(SOURCES) and ats_failed_fetch == 0:
         keep_keys = active_fresh_keys | failed_keys
         undelivered = {k: v for k, v in undelivered.items() if k in keep_keys}
 
@@ -2227,6 +2390,16 @@ def main():
         if state_file in stale_sources:
             continue
         write_snapshot(state_file, text)
+
+    if ENABLE_DIRECT_ATS:
+        updated_ats_snapshots = {
+            k: v for k, v in ats_snapshots.items() if k in active_ats_keys
+        }
+        for src_key, keys_list in ats_snapshots_updates.items():
+            if src_key in stale_ats_sources:
+                continue
+            updated_ats_snapshots[src_key] = keys_list
+        _save_json_dict(ATS_SNAPSHOTS_FILE, updated_ats_snapshots)
 
     if failed:
         problems.append(f"{len(failed)} posting(s) could not be delivered to Discord; they will "
