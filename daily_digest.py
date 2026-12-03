@@ -15,19 +15,30 @@ state/digest_watermark.txt, which the workflow commits.
 """
 
 import json
-import os
 import sys
-import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import requests
-
-from check_jobs import keep_row
+from check_jobs import (
+    SOURCES,
+    DRY_RUN,
+    _atomic_write,
+    _post_discord,
+    keep_row,
+    source_id,
+)
 
 LOG_FILE = Path("state/new_jobs_log.jsonl")
 WATERMARK_FILE = Path("state/digest_watermark.txt")
-DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK_URL")
+
+# Map both new owner-qualified labels and legacy short labels to their filter mode.
+_SOURCE_MODES = {}
+for _repo, _path, _mode in SOURCES:
+    _SOURCE_MODES[source_id(_repo, _path)] = _mode
+    _stem = _path.rsplit(".", 1)[0]
+    _short = _repo.split("/")[-1]
+    _legacy = _short if _stem.upper() == "README" else f"{_short}/{_stem}"
+    _SOURCE_MODES.setdefault(_legacy, _mode)
 
 
 def _clip(text: str, limit: int) -> str:
@@ -36,37 +47,14 @@ def _clip(text: str, limit: int) -> str:
 
 
 def send_notification(title: str, message: str) -> bool:
-    """True once Discord has the message (or in a dry run)."""
+    """True once Discord has the message (bot or webhook, or dry run)."""
     embed = {
         "title": _clip(title, 256),
         "description": _clip(message, 4096),
         "color": 0x5865F2,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
-    if not DISCORD_WEBHOOK:
-        print(f"[DRY RUN discord] {json.dumps(embed)[:1500]}")
-        return True
-    for attempt in range(1, 5):
-        try:
-            resp = requests.post(DISCORD_WEBHOOK, json={"embeds": [embed]}, timeout=20)
-        except requests.RequestException as e:
-            print(f"Discord request error (attempt {attempt}): {e}")
-            time.sleep(2 * attempt)
-            continue
-        if resp.status_code in (200, 204):
-            return True
-        if resp.status_code == 429:
-            try:
-                wait = float(resp.json().get("retry_after", 2))
-            except (ValueError, KeyError, TypeError):
-                wait = 2.0
-            time.sleep(wait + 0.5)
-            continue
-        print(f"Discord returned {resp.status_code}: {resp.text[:300]}")
-        if 400 <= resp.status_code < 500:
-            return False
-        time.sleep(2 * attempt)
-    return False
+    return _post_discord({"embeds": [embed]}) is not None
 
 
 def load_watermark() -> datetime:
@@ -96,9 +84,11 @@ def read_entries(since: datetime) -> list[dict]:
             if seen_at <= since:
                 continue
             # Entries logged before a filter change (international, grad-
-            # level) would otherwise resurface here.
+            # level, new-grad) would otherwise resurface here.
+            src = entry.get("source") or ""
+            mode = _SOURCE_MODES.get(src, "intern_coop" if "NEW_GRAD" in src.upper() else "all")
             row = {"cells": entry.get("cells") or [], "link": entry.get("link")}
-            if not keep_row(row, "all", entry.get("source") or ""):
+            if not keep_row(row, mode, src):
                 continue
             entry["_seen_at"] = seen_at
             entries.append(entry)
@@ -116,7 +106,8 @@ def main() -> int:
         for e in recent:
             cells = e.get("cells", [])
             label = " — ".join(cells[:2]) if len(cells) >= 2 else (cells[0] if cells else "New posting")
-            lines.append(f"• [{e['repo'].split('/')[-1]}] {label}")
+            tag = e.get("source") or e.get("repo") or "unknown"
+            lines.append(f"• [{tag}] {label}")
         message = f"{len(recent)} new posting(s) since the last rundown:\n" + "\n".join(lines[:25])
         if len(lines) > 25:
             message += f"\n…and {len(lines) - 25} more."
@@ -126,9 +117,10 @@ def main() -> int:
         print("::error::Digest could not be delivered to Discord.")
         return 1
 
-    if recent and DISCORD_WEBHOOK:
+    if recent and not DRY_RUN:
         newest = max(e["_seen_at"] for e in recent)
-        WATERMARK_FILE.write_text(newest.isoformat() + "\n", encoding="utf-8")
+        WATERMARK_FILE.parent.mkdir(exist_ok=True)
+        _atomic_write(WATERMARK_FILE, newest.isoformat() + "\n")
     return 0
 
 

@@ -41,6 +41,11 @@ jobs:
       - name: Send daily digest
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
+          EXCLUDE_GRAD_LEVEL: "1"
+          EXCLUDE_NEW_GRAD: "1"
+          ALLOWED_REGIONS: "USA,Canada"
         run: python daily_digest.py
 
       - name: Save digest watermark

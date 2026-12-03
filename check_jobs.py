@@ -31,6 +31,7 @@ deliver normally without it.
 import os
 import re
 import sys
+import html
 import json
 import base64
 import hashlib
@@ -112,9 +113,13 @@ EXCLUDE_NEW_GRAD = os.environ.get("EXCLUDE_NEW_GRAD", "1") != "0"
 # why the word "intern" can't rescue it.
 GRAD_LEVEL_TERMS = [
     "phd", "ph.d", "ph.d.", "doctoral", "doctorate",
+    "postdoc", "post-doc", "postdoctoral",
     "graduate student", "grad student", "graduate students",
     "masters student", "master's student", "ms/phd", "msc/phd",
+    "master's", "masters", "master of",
+    "m.s.", "m.s", "ms", "msc", "m.sc.", "m.sc", "meng", "m.eng", "m.eng.",
     "graduate intern", "graduate research", "graduate level",
+    "grad intern", "grad internship", "grad co-op", "grad coop",
     "postgraduate", "post-graduate", "mba",
 ]
 
@@ -130,6 +135,12 @@ NEW_GRAD_TERMS = [
     "graduate consultant", "graduate scientist", "campus hire",
     "entry level", "entry-level",
 ]
+
+# "New grad" explicitly names a full-time role -- even when the title
+# mentions "for current/previous interns" as an eligibility note.
+_EXPLICIT_NEW_GRAD_RE = re.compile(
+    r"(?<![a-z0-9])(new\s+grads?|new\s+graduates?|newgrad)(?![a-z0-9])", re.I
+)
 
 
 # The word "graduate" on its own, anywhere in the title or the apply
@@ -150,38 +161,54 @@ ADVANCED_DEGREE_MARKER = "\U0001F393"   # 🎓
 # A role open to undergrads is not a graduate role, even when it's also
 # open to grads: "BS/MS/PhD Intern", "Intern - Undergraduate & Master's".
 _UNDERGRAD_OK_RE = re.compile(
-    r"(?<![a-z])(undergrad(uate)?s?|bachelor'?s?|bs|b\.s\.|bsc|b\.sc\.)(?![a-z])", re.I)
+    r"(?<![a-z])(undergrad(uate)?s?|bachelor'?s?|bachelor[\s-]s|bs|b\.s\.|bsc|b\.sc\.)(?![a-z])", re.I)
+
+
+# Unambiguous degree markers safe to match inside URL slugs (where bare
+# "ms" could be Mississippi, e.g. "...-Jackson-MS_R123").
+SLUG_GRAD_TERMS = [
+    "phd", "ph d", "doctoral", "doctorate",
+    "postdoc", "post doc", "postdoctoral",
+    "master s", "masters", "master of",
+    "msc", "m sc", "meng", "m eng", "ms phd", "msc phd",
+    "graduate student", "grad student", "graduate intern", "grad intern",
+    "graduate research", "postgraduate", "post graduate", "mba",
+]
 
 
 def excluded_role(role: str, link: str | None = None) -> str | None:
     """Why this role is being dropped, or None to keep it."""
+    slug_raw = urlparse(link or "").path.rstrip("/").rsplit("/", 1)[-1]
+    slug = re.sub(r"[-_]+", " ", slug_raw)
+    undergrad_ok = bool(_UNDERGRAD_OK_RE.search(role) or _UNDERGRAD_OK_RE.search(slug))
+
     # Grad-level overrides everything, including the intern check -- except
-    # a title that says undergrads can apply.
-    if EXCLUDE_GRAD_LEVEL and not _UNDERGRAD_OK_RE.search(role) and (
+    # a title or slug that says undergrads can apply (e.g. "BS/MS/PhD" or
+    # "Bachelor-s-Master-s").
+    if EXCLUDE_GRAD_LEVEL and not undergrad_ok and (
         _GRAD_LEVEL_RE.search(role)
+        or _SLUG_GRAD_LEVEL_RE.search(slug)
         or ADVANCED_DEGREE_MARKER in role
         or _GRADUATE_WORD_RE.search(role)
-        or _GRADUATE_WORD_RE.search(urlparse(link or "").path.rstrip("/").rsplit("/", 1)[-1])
+        or _GRADUATE_WORD_RE.search(slug)
     ):
         return "grad-level"
 
-    # A title LEADING with "Graduate" means a graduate-student role in
-    # both conventions -- UK new-grad ("Graduate Software Engineer") and
-    # US grad-student ("Graduate Research Intern") -- so it drops even
-    # when the title also says intern. "Graduation Internship" is a
-    # different thing (a thesis project) and is not matched.
-    if EXCLUDE_NEW_GRAD and re.match(r"\s*graduate(?![a-z])", role, re.I):
+    # Explicit "new grad" roles are full-time even when eligibility text
+    # mentions interns ("Returning New Grad SWE - For Previous Interns ONLY").
+    if EXCLUDE_NEW_GRAD and _EXPLICIT_NEW_GRAD_RE.search(role):
         return "new-grad"
 
-    # A new-grad phrase does NOT override an explicit intern/co-op role.
+    # A title LEADING with "Graduate" means a graduate-student or UK
+    # new-grad role ("Graduate Software Engineer") unless explicitly
+    # marked undergrad-eligible. "Graduation Internship" is not matched.
+    if EXCLUDE_NEW_GRAD and not undergrad_ok and re.match(r"\s*graduate(?![a-z])", role, re.I):
+        return "new-grad"
+
+    # Other new-grad phrases do NOT override an explicit intern/co-op role.
     # Real examples that must survive: Boeing's "Intern to Entry Level
     # Conversion Intern Program" and "Entry-Level Software Engineer -
-    # Internship - Fresh Graduate". Both are internships that happen to
-    # contain "entry level".
-    # A title LEADING with "Graduate" is the British new-grad convention
-    # ("Graduate Software Engineer"). Anchored to the start so
-    # "Graduation Internship ..." and "Graduate Research Intern" -- which
-    # the intern check below rescues anyway -- aren't caught by accident.
+    # Internship".
     if EXCLUDE_NEW_GRAD and _NEW_GRAD_RE.search(role) and not INTERN_COOP_RE.search(role):
         return "new-grad"
 
@@ -227,7 +254,7 @@ def keep_row(row: dict, mode: str, label: str = "") -> bool:
 
     # None means nothing -- cell, link or file name -- says where the job
     # is. Kept: a stray foreign posting is cheaper than a missed US one.
-    region = region_of(label, location, row.get("link"))
+    region = region_of(label, location, row.get("link"), role)
     if ALLOWED_REGIONS is not None and region is not None and region not in ALLOWED_REGIONS:
         return False
 
@@ -308,13 +335,21 @@ ROLE_DOMAINS = [
     ("\U0001F527 Hardware", [
         "hardware", "embedded", "firmware", "fpga", "asic", "rtl",
         "silicon", "verification", "signal processing", "dsp", "rf",
-        "analog", "pcb", "vlsi", "soc",
+        "analog", "pcb", "vlsi", "soc", "system on chip", "system-on-chip",
     ]),
     ("\U0001F510 Security", [
-        "security", "cryptography", "appsec", "infosec", "malware",
+        "security", "cybersecurity", "cyber security", "secops", "soc analyst",
+        "cryptography", "appsec", "infosec", "malware",
         "penetration", "vulnerability",
     ]),
 ]
+
+_HARDWARE_NON_SOC_RE = re.compile(
+    r"(?<![a-z0-9])(hardware|embedded|firmware|fpga|asic|rtl|silicon|"
+    r"verification|signal processing|dsp|rf|analog|pcb|vlsi|"
+    r"system on chip|system-on-chip)(?![a-z0-9])", re.I
+)
+_CYBER_RE = re.compile(r"(?<![a-z0-9])(cybersecurity|cyber|security|secops|infosec|appsec)(?![a-z0-9])", re.I)
 
 # Roles you cannot apply to are worth flagging loudly -- several of these
 # lists are thick with PhD-only research internships.
@@ -401,17 +436,27 @@ _DOMAIN_RES = [(tag, _term_re(terms)) for tag, terms in ROLE_DOMAINS]
 _PHD_RE = _term_re(PHD_ONLY)
 # Used by excluded_role() above, which runs long after import.
 _GRAD_LEVEL_RE = _term_re(GRAD_LEVEL_TERMS)
+_SLUG_GRAD_LEVEL_RE = _term_re(SLUG_GRAD_TERMS)
 _NEW_GRAD_RE = _term_re(NEW_GRAD_TERMS)
 
 
 _REMOTE_RE = re.compile(r"(?<![a-z0-9])remote(?![a-z0-9])", re.I)
+# European-only job-title conventions (German/French/Swedish/etc.) that
+# never appear on US/Canada internships.
+_FOREIGN_ROLE_RE = re.compile(
+    r"(?<![a-z0-9])("
+    r"werkstudent(?::?in)?|praktikum|praktikant(?::?in)?|examensarbete|"
+    r"m/w/d(?:/x)?|w/m/d(?:/x)?|d/m/w(?:/x)?|m/f/d(?:/x)?|f/m/d(?:/x)?|"
+    r"d/m/f(?:/x)?|m/f/x|m-w-d|m-f-d|d-m-w|h/f|f/h"
+    r")(?![a-z0-9])", re.I
+)
+# Location cells that say only "Remote" or "Worldwide" (no city/country).
+_GENERIC_REMOTE_LOC_RE = re.compile(r"^\s*(?:remote|worldwide)(?:\s*\+\s*\d+)?\s*$", re.I)
 
 
-# Positive evidence that a job is outside the US and Canada. A posting
-# is only dropped as International when one of these is named -- a place
-# the lists here don't recognise ("Atlanta", "Evendale") is sent anyway,
-# because a stray foreign card costs less than a hidden US one. Checked
-# AFTER the US/Canada names, so "Paris, TX" and "New Mexico" are safe.
+# Positive evidence that a job is outside the US and Canada. Checked
+# AFTER the US/Canada names, so "Paris, TX", "London, ON", "Dublin, OH"
+# and "New Mexico" are safe.
 # Left out on purpose because a US place shares the name: Georgia,
 # Lebanon (PA, NH), Jordan (MN), Malta (NY).
 FOREIGN_COUNTRIES = [
@@ -422,26 +467,45 @@ FOREIGN_COUNTRIES = [
     "Iceland", "Poland", "Czechia", "Czech Republic", "Slovakia", "Hungary",
     "Romania", "Bulgaria", "Greece", "Croatia", "Serbia", "Slovenia",
     "Lithuania", "Latvia", "Estonia", "Ukraine", "Belarus", "Russia",
+    "Armenia", "Azerbaijan", "Kazakhstan", "Uzbekistan", "Albania", "Moldova",
     "Turkey", "Türkiye", "Cyprus", "Israel", "United Arab Emirates",
-    "Saudi Arabia", "Qatar", "Kuwait", "Bahrain", "Oman", "Egypt", "Morocco", "Tunisia", "Nigeria", "Ghana", "Kenya",
-    "South Africa", "Botswana", "Mauritius", "Ethiopia", "Rwanda", "India",
-    "Pakistan", "Bangladesh", "Sri Lanka", "Nepal", "China", "Hong Kong",
-    "Macau", "Taiwan", "Japan", "South Korea", "Korea", "Singapore",
-    "Malaysia", "Indonesia", "Thailand", "Vietnam", "Philippines",
-    "Australia", "New Zealand", "Mexico", "Brazil", "Argentina", "Chile",
-    "Colombia", "Peru", "Uruguay", "Costa Rica", "El Salvador", "Guatemala",
-    "Panama", "Dominican Republic",
+    "Saudi Arabia", "Qatar", "Kuwait", "Bahrain", "Oman", "Egypt", "Morocco",
+    "Tunisia", "Nigeria", "Ghana", "Kenya", "South Africa", "Botswana",
+    "Mauritius", "Ethiopia", "Rwanda", "India", "Pakistan", "Bangladesh",
+    "Sri Lanka", "Nepal", "China", "Hong Kong", "Macau", "Taiwan", "Japan",
+    "South Korea", "Korea", "Singapore", "Malaysia", "Indonesia", "Thailand",
+    "Vietnam", "Philippines", "Cambodia", "Australia", "New Zealand",
+    "Mexico", "Brazil", "Argentina", "Chile", "Colombia", "Peru", "Uruguay",
+    "Ecuador", "Costa Rica", "El Salvador", "Guatemala", "Panama",
+    "Dominican Republic",
 ]
-# Cities that show up on their own. Only ones with no US namesake: a
-# bare "Dublin" could be Dublin, OH, "Aberdeen" Aberdeen, MD, and so on,
-# so London, Paris, Dublin, Cork, Aberdeen, Glasgow, Milan, Munich,
-# Berlin, Florence, Warsaw and Baden are deliberately absent. They still
-# drop when the country is named ("Dublin, Ireland").
+# Foreign cities that show up on their own. Checked AFTER _us_or_canada(),
+# so US/CA namesakes with a state or province ("London, ON", "Paris, TX",
+# "Dublin, OH", "Milan, TN") match USA/Canada first; a bare "London" or
+# "Paris" with no state/province is International.
 FOREIGN_CITIES = [
-    "Shanghai", "Beijing", "Shenzhen", "Suzhou", "Bengaluru", "Bangalore",
-    "Hyderabad", "Pune", "Chennai", "Torino", "Madrid", "Barcelona",
-    "Getafe", "Budapest", "Amsterdam", "Krakow", "Tokyo", "Seoul",
-    "Taipei", "Zurich", "Ebene", "Dubai", "Tel Aviv",
+    "London", "Paris", "Munich", "Berlin", "Frankfurt", "Hamburg", "Stuttgart",
+    "Cologne", "Düsseldorf", "Dusseldorf", "Ulm", "Warsaw", "Krakow", "Łódź",
+    "Lodz", "Wroclaw", "Wrocław", "Gdansk", "Gdańsk", "Dublin", "Cork",
+    "Glasgow", "Edinburgh", "Manchester", "Bristol", "Belfast", "Cardiff",
+    "Milan", "Milano", "Torino", "Turin", "Florence", "Firenze", "Bologna",
+    "Rome", "Roma", "Napoli", "Madrid", "Barcelona", "Getafe", "Valencia",
+    "Seville", "Lisbon", "Porto", "Brussels", "Antwerp", "Ghent", "Amsterdam",
+    "Rotterdam", "Utrecht", "Eindhoven", "Zurich", "Zürich", "Basel", "Geneva",
+    "Zug", "Vienna", "Prague", "Budapest", "Bucharest", "Sofia", "Athens",
+    "Stockholm", "Gothenburg", "Oslo", "Copenhagen", "Helsinki", "Tallinn",
+    "Riga", "Vilnius", "Lyon", "Toulouse", "Marseille", "Nice",
+    "Shanghai", "Beijing", "Shenzhen", "Suzhou", "Hangzhou", "Guangzhou",
+    "Chengdu", "Nanjing", "Bengaluru", "Bangalore", "Hyderabad", "Pune",
+    "Chennai", "Mumbai", "New Delhi", "Delhi", "Noida", "Gurgaon", "Gurugram",
+    "Kolkata", "Ahmedabad", "Tokyo", "Osaka", "Seoul", "Taipei", "Hsinchu",
+    "Bangkok", "Manila", "Jakarta", "Hanoi", "Ho Chi Minh", "Kuala Lumpur",
+    "Petaling Jaya", "Sydney", "Melbourne", "Brisbane", "Auckland",
+    "Dubai", "Abu Dhabi", "Riyadh", "Doha", "Tel Aviv", "Cairo", "Lagos",
+    "Nairobi", "Johannesburg", "Cape Town", "Ebene", "Yerevan", "Gyumri",
+    "São Paulo", "Sao Paulo", "Rio de Janeiro", "Brasília", "Brasilia",
+    "Buenos Aires", "Santiago", "Bogotá", "Bogota", "Lima", "Monterrey",
+    "Guadalajara", "Mexico City",
 ]
 _FOREIGN_NAMES = sorted(FOREIGN_COUNTRIES + FOREIGN_CITIES, key=len, reverse=True)
 _FOREIGN_ALTS = "|".join(re.escape(n) for n in _FOREIGN_NAMES)
@@ -449,22 +513,53 @@ _FOREIGN_ALTS = "|".join(re.escape(n) for n in _FOREIGN_NAMES)
 _FOREIGN_RE = re.compile(rf"(?<![a-z])(?:{_FOREIGN_ALTS})(?![a-z])")
 # Links shout ("IT-FI-FLORENCE-VIA..."), so there case doesn't count.
 _FOREIGN_LINK_RE = re.compile(rf"(?<![a-z])(?:{_FOREIGN_ALTS})(?![a-z])", re.I)
+# Two-letter ISO country prefixes Workday uses at the start of /job/<loc>
+# that never collide with US states or CA provinces.
+_WORKDAY_FOREIGN_PREFIXES = {
+    "GB", "UK", "FR", "IT", "ES", "JP", "KR", "SG", "MY", "TH", "VN",
+    "PH", "AU", "NZ", "BR", "MX", "PL", "CH", "SE", "NO", "DK", "FI",
+    "BE", "AT", "IE", "PT", "CZ", "HU", "RO", "BG", "GR", "TR", "ZA",
+    "AE", "SA", "EG", "NG", "KE", "HK", "TW", "CN", "PRC", "IND", "DEU",
+    "FRA", "GBR", "ITA", "ESP", "NLD", "CHE", "POL", "AUS", "SGP", "MYS",
+    "JPN", "KOR", "BRA", "MEX", "HUN", "IRL", "BEL", "SWE", "NOR", "DNK",
+}
 # Workday puts the location right after /job/: ".../job/WI-Milwaukee/...".
 _WORKDAY_PLACE_RE = re.compile(r"/job/([^/]+)/[^/]+")
+
+# Foreign cities that appear right before a 2-letter ISO country/province
+# code colliding with a US state or CA province ("Bangalore, IN",
+# "Munich, DE", "Amsterdam, NL", "Lima, PE", "Milan, MI", "Cork, CO").
+_AMBIGUOUS_FOREIGN_CITY_RE = re.compile(
+    rf"(?:{_FOREIGN_ALTS})\s*$", re.I
+)
 
 
 def _us_or_canada(loc: str, province_codes: bool = True) -> str | None:
     codes_us, codes_ca = set(), set()
-    # "Arlington, VA +2", "Plano, TXLondon, UK": a code right after a
-    # comma, ending the word or glued to the next capitalized one -- but
-    # not the start of an all-caps word ("IT, FI, FLORENCE" is not FL).
-    # "MANYC" is left to the caps-run rule below.
-    for m in re.finditer(r",\s*([A-Z]{2})(?![a-z]|[A-Z]{2})", loc):
-        if m.group(1) in CA_PROVINCES:
+    # "Arlington, VA +2", "Boston, MA", "Plano, TXLondon, UK": a code right
+    # after a comma, ending at string end / non-letter / start of a glued
+    # Capitalized word -- never matching inside an all-caps token like
+    # "MSG", "NSW", "IDF", or "FLORENCE".
+    for m in re.finditer(r",\s*([A-Z]{2})(?:$|[^A-Za-z]|(?=[A-Z][a-z]))", loc):
+        code = m.group(1)
+        # Skip foreign city + colliding ISO/province code ("Bangalore, IN",
+        # "Munich, DE", "Amsterdam, NL", "Lima, PE", "Milan, MI").
+        prefix = loc[:m.start()]
+        if _AMBIGUOUS_FOREIGN_CITY_RE.search(prefix):
+            # Keep genuine US/CA cities whose name is also foreign only
+            # when the code is NOT a foreign country/local collision:
+            # "London, ON" / "Paris, TX" / "Dublin, OH" are safe;
+            # "Bangalore, IN" / "Munich, DE" / "Amsterdam, NL" are not.
+            city = _AMBIGUOUS_FOREIGN_CITY_RE.search(prefix).group(0).lower()
+            if code in {"IN", "DE", "NL", "PE", "MI", "PA", "CT", "MO", "CO", "CA", "ME"} and city not in {"ontario", "paris", "dublin", "london", "melbourne"}:
+                continue
+            if code == "CO" and city == "cork":
+                continue
+        if code in CA_PROVINCES:
             if province_codes:
-                codes_ca.add(m.group(1))
-        elif m.group(1) in US_STATES:
-            codes_us.add(m.group(1))
+                codes_ca.add(code)
+        elif code in US_STATES:
+            codes_us.add(code)
     # Bare runs of capitals ("NYC", "SFLA", "USA +3") only count when they
     # split cleanly into known codes, so "UK" or "UAE" can't sneak in.
     # A lone two-letter state code with no comma ("OR", "IN") is too
@@ -487,39 +582,54 @@ def _us_or_canada(loc: str, province_codes: bool = True) -> str | None:
 
 
 def _region_from_link(link: str | None) -> str | None:
-    """USA or Canada from a Workday link's location segment, else None.
-
-    Never "International": link text is weak evidence, and plenty of US
-    segments carry foreign-sounding names ("OH-Dublin-Cardinal-Place",
-    "US---MD-Aberdeen", "USA---New-York---Malta"). A link can only prove
-    a posting is local, never hide it.
-    """
+    """USA, Canada, or International from a Workday link's location segment."""
     m = _WORKDAY_PLACE_RE.search(urlparse(link or "").path)
     if not m:
         return None
     seg = m.group(1)
-    tokens = [t for t in re.split(r"-+", seg) if t]
-    text = ", " + ", ".join(tokens)
-    # Full names, or a literal US/USA token, win outright:
-    # "New-Berlin-Wisconsin-United-States", "US---MD-Aberdeen".
+    tokens = [t for t in re.split(r"[-_]+", seg) if t]
     spaced = " ".join(tokens)
+    upper_tokens = {t.upper() for t in tokens}
+    # Full US/Canada names or explicit US/USA tokens win outright, so
+    # US towns with foreign namesakes ("New-Berlin-Wisconsin-United-States",
+    # "US---MD-Aberdeen", "USA---New-York---Malta", "Remote-Any-State")
+    # are never mistaken for foreign postings.
     if _CA_NAMES_RE.search(spaced):
         return "Canada"
-    if _US_NAMES_RE.search(spaced) or {"US", "USA"} & set(tokens):
+    if (_US_NAMES_RE.search(spaced)
+            or {"US", "USA"} & upper_tokens
+            or re.search(r"\bany\s+state\b", spaced, re.I)):
         return "USA"
-    # Codes only when nothing foreign is named, since "IN_Bangalore" would
-    # read as Indiana. Province codes are off: "...-Nootdorp-NL" is Dutch.
-    if _FOREIGN_LINK_RE.search(seg.replace("_", "-")):
+    # Explicit foreign country/city or 3-letter/non-colliding country prefix
+    # in the Workday location segment ("Singapore-CapitaSky",
+    # "Malaysia-Petaling-Jaya", "IND-Bangalore", "GB-HA-FARNBOROUGH",
+    # "HUN02-01-Budapest", "IT-FI-FLORENCE").
+    first_alpha = re.sub(r"\d+$", "", tokens[0]).upper() if tokens else ""
+    if first_alpha in _WORKDAY_FOREIGN_PREFIXES:
+        return "International"
+    # Check US state codes (e.g. "OH-Dublin-Cardinal-Place", "WI-Milwaukee")
+    # before foreign city names, except when a foreign country/city is named
+    # alongside a colliding code ("IN_Bangalore", "DE_Munich").
+    if not _FOREIGN_LINK_RE.search(spaced):
+        text = ", " + ", ".join(tokens)
+        region = _us_or_canada(text, province_codes=False)
+        if region:
+            return region
         return None
-    return _us_or_canada(text, province_codes=False)
+    # Foreign name matched: still allow an explicit non-colliding US state
+    # prefix like "OH-Dublin-Cardinal-Place" or "MD-Aberdeen".
+    if tokens and tokens[0] in (US_STATES - {"IN", "DE"}) and len(tokens) >= 2:
+        return "USA"
+    return "International"
 
 
-def region_of(label: str, location: str, link: str | None = None) -> str | None:
+def region_of(label: str, location: str, link: str | None = None,
+              role: str = "") -> str | None:
     """"USA", "Canada", "International", or None when nothing says.
 
     Location text is more trustworthy than the file name: speedyapply's
     USA lists do carry the odd Canadian posting, its INTL lists carry the
-    odd US one, and Simplify has no USA/INTL split at all. A
+    odd US/Canadian one, and Simplify has no USA/INTL split at all. A
     multi-location cell naming any US (or Canadian) place counts as that
     country -- "Dubai ... NYC" is still somewhere you can work in the US.
     """
@@ -528,22 +638,33 @@ def region_of(label: str, location: str, link: str | None = None) -> str | None:
     if region:
         return region
 
-    # speedyapply shows only the FIRST location and hides the rest behind
-    # "+N" -- "Yinchuan, China +1" was Relay's Raleigh, NC internship. So
-    # a foreign first place proves nothing; only the link or file can say.
-    more_hidden = re.search(r"\+\s*\d+\s*$", loc)
-    if _FOREIGN_RE.search(loc) and not more_hidden:
+    # Check the Workday apply link BEFORE dropping on a foreign cell:
+    # speedyapply hides extra locations behind "+N" ("Yinchuan, China +1"
+    # with a Raleigh, NC link), and blank-location rows in INTERN_INTL
+    # often name their real country in the Workday path.
+    link_region = _region_from_link(link)
+    if link_region in ("USA", "Canada"):
+        return link_region
+
+    if _FOREIGN_RE.search(loc) or (loc.isupper() and _FOREIGN_LINK_RE.search(loc)):
         return "International"
 
-    # Nothing recognisable in the cell -- blank, "Remote", or a place not
-    # on either list. The INTL file name is NOT enough to drop it:
-    # speedyapply's INTL lists have blank-location rows for Dow Jones in
-    # NYC, Baird in Milwaukee, CAE in Halifax. The apply link often says.
-    region = _region_from_link(link)
-    if region:
-        return region
-    if "USA" in (label or "").upper() or (more_hidden and "INTL" not in (label or "").upper()):
+    if link_region == "International":
+        return "International"
+
+    if _FOREIGN_ROLE_RE.search(role or ""):
+        return "International"
+
+    upper_label = (label or "").upper()
+    if "USA" in upper_label:
         return "USA"
+    # On explicit INTL lists, keep only generic "Remote"/"Worldwide" rows
+    # when neither the cell nor the link named US/Canada -- blank-location
+    # rows on INTERN_INTL are overwhelmingly outside North America.
+    if "INTL" in upper_label:
+        if _GENERIC_REMOTE_LOC_RE.match(loc):
+            return None
+        return "International"
     return None
 
 
@@ -554,11 +675,12 @@ REGION_TAGS = {
 }
 
 
-def _region_tags(label: str, location: str, link: str | None = None) -> list[str]:
+def _region_tags(label: str, location: str, link: str | None = None,
+                 role: str = "") -> list[str]:
     tags = []
     if _REMOTE_RE.search(location or ""):
         tags.append("\U0001F3E0 Remote")
-    region = region_of(label, location, link)
+    region = region_of(label, location, link, role)
     if region:
         tags.append(REGION_TAGS[region])
     return tags
@@ -583,7 +705,16 @@ def classify(repo: str, label: str, row: dict) -> list[str]:
                 tags.append(tag)
                 break      # one tier per company
 
-    domains = [tag for tag, pattern in _DOMAIN_RES if pattern.search(role)]
+    hw_tag = ROLE_DOMAINS[1][0]
+    domains = []
+    for tag, pattern in _DOMAIN_RES:
+        if not pattern.search(role):
+            continue
+        # "SOC Cybersecurity Intern" is a Security Operations Center role,
+        # not System-on-Chip hardware.
+        if tag == hw_tag and _CYBER_RE.search(role) and not _HARDWARE_NON_SOC_RE.search(role):
+            continue
+        domains.append(tag)
     # The AI repo is an AI list by construction, so trust it when the role
     # title alone doesn't say so ("Research Intern - Redmond").
     ai_tag = ROLE_DOMAINS[0][0]
@@ -603,7 +734,7 @@ def classify(repo: str, label: str, row: dict) -> list[str]:
         # filed on a new-grad list and may really be full-time.
         tags.append("⚠️ Filed new-grad")
 
-    tags.extend(_region_tags(label, location, row.get("link")))
+    tags.extend(_region_tags(label, location, row.get("link"), role))
     return tags
 
 
@@ -627,30 +758,23 @@ GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")  # auto-provided inside GitHub Act
 
 # If a single run turns up more than this many "new" postings, that's
 # almost certainly a repo-side format/link change rather than a genuine
-# hiring surge -- send ONE heads-up instead of a few hundred pushes.
+# hiring surge -- send a heads-up embed before the individual cards.
 FLOOD_THRESHOLD = int(os.environ.get("FLOOD_THRESHOLD", "50"))
 
 AGE_CELL_RE = re.compile(r"^\d+\s*(d|day|days|h|hr|hrs|hour|hours|mo|month|months|w|wk|week|weeks)$", re.I)
 
 # Being new to a LIST is not the same as being newly posted: these repos
-# backfill heavily. On 2026-07-31 speedyapply added 68 rows in one pass,
-# of which 13 had gone up within a day, 40 within four days, and 15 were
-# over a week old -- one of them 105 days. Age comes straight from each
-# list's own last column, so it's when the employer posted, not when the
-# scraper noticed.
-#
-# A backfilled posting is still one you haven't seen, so it is sent, just
-# tagged with its age once it's older than FRESH_DAYS. Only rows past
-# MAX_AGE_DAYS are skipped -- at a month old they are mostly filled or
-# closed. Skipped rows are never recorded, and the snapshot moves past
-# them, so raising MAX_AGE_DAYS later does not bring them back.
+# backfill heavily. Only postings strictly less than MAX_AGE_DAYS old
+# (default: < 2 days, i.e. 0d / 1d / today / yesterday) are sent to
+# Discord. Skipped rows are never recorded in the ledger and the snapshot
+# moves past them.
 FRESH_DAYS = int(os.environ.get("FRESH_DAYS", "2"))
-MAX_AGE_DAYS = int(os.environ.get("MAX_AGE_DAYS", "30"))
+MAX_AGE_DAYS = int(os.environ.get("MAX_AGE_DAYS", "2"))
 
 # "3d", "10h", "2mo" (Simplify, speedyapply) ...
 _AGE_RELATIVE = re.compile(r"^(\d+)\s*([a-z]+)$", re.I)
+_AGE_HOUR_UNITS = {"h", "hr", "hrs", "hour", "hours"}
 _AGE_UNIT_DAYS = {
-    "h": 0, "hr": 0, "hrs": 0, "hour": 0, "hours": 0,
     "d": 1, "day": 1, "days": 1,
     "w": 7, "wk": 7, "week": 7, "weeks": 7,
     "mo": 30, "month": 30, "months": 30,
@@ -678,7 +802,10 @@ def row_age_days(row: dict, today: date | None = None) -> int | None:
 
     m = _AGE_RELATIVE.match(value)
     if m:
-        per_unit = _AGE_UNIT_DAYS.get(m.group(2).lower())
+        unit = m.group(2).lower()
+        if unit in _AGE_HOUR_UNITS:
+            return int(m.group(1)) // 24
+        per_unit = _AGE_UNIT_DAYS.get(unit)
         return int(m.group(1)) * per_unit if per_unit is not None else None
 
     m = _AGE_DATE.match(value)
@@ -704,8 +831,9 @@ def row_age_days(row: dict, today: date | None = None) -> int | None:
 
 
 def is_fresh(row: dict) -> bool:
+    """True when the posting is strictly less than MAX_AGE_DAYS old (or age unknown)."""
     age = row_age_days(row)
-    return age is None or age <= MAX_AGE_DAYS
+    return age is None or age < MAX_AGE_DAYS
 
 
 HEADER_WORDS = {
@@ -718,10 +846,14 @@ HEADER_WORDS = {
 # 2. Fetch README content for a repo (works regardless of default branch)
 # ---------------------------------------------------------------------------
 def source_id(repo: str, path: str) -> str:
-    """Stable label for a (repo, file) pair, e.g. 2027-SWE-College-Jobs/INTERN_INTL."""
+    """Unique label for a (repo, file) pair.
+
+    Includes the repo owner so identically named repos (e.g.
+    SimplifyJobs/Summer2027-Internships and vanshb03/Summer2027-Internships)
+    never collide in fetch_failures tracking, flood summaries, or footers.
+    """
     stem = path.rsplit(".", 1)[0]
-    short = repo.split("/")[-1]
-    return short if stem.upper() == "README" else f"{short}/{stem}"
+    return repo if stem.upper() == "README" else f"{repo}/{stem}"
 
 
 _RENAME_WARNED = set()
@@ -801,8 +933,15 @@ def fetch_file(owner_repo: str, path: str) -> str:
 # together and they silently never get announced.
 TRACKING_PARAMS = {
     "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
-    "ref", "source", "src", "gh_src", "referrer",
+    "ref", "source", "src", "gh_src", "referrer", "ats",
 }
+
+# Redirect shorteners used by tracker repos (e.g. vanshb03 wraps every
+# apply link in go.vansh.nyc/<base62>?s=y). Their paths are case-sensitive
+# base62 tokens, and resolving them to the real ATS URL on new candidates
+# lets cross-repo dedup match SimplifyJobs/speedyapply cleanly.
+SHORTLINK_HOSTS = {"go.vansh.nyc"}
+RESOLVE_SHORTLINKS = os.environ.get("RESOLVE_SHORTLINKS", "1") != "0"
 
 
 # Two lists routinely carry the SAME posting under different URL shapes.
@@ -854,7 +993,29 @@ _BYTEDANCE_JOB = re.compile(r"^(?:/[a-z]{2})?/(?:position|search)/(\d+)(?:/detai
 _MICROSOFT_JOB = re.compile(r"^/careers/job/(\d+)$")
 
 
-def _canonical_job_path(host: str, path: str, query: dict) -> tuple[str, str, dict]:
+_ICIMS_PREFIX_RE = re.compile(
+    r"^(?:(?:us|global|americas|campus-us|campus|student|intern|early|external|en|uk|ca)[-_]?)?"
+    r"(?:careers?(?:us|coopinternen)?|jobs)[-_]"
+)
+_CUSTOM_CAREERS_HOST_RE = re.compile(
+    r"^(?:careers|career|jobs|apply)\.([a-z0-9-]+)\.(?:com|org|net|edu|io|co)$"
+)
+
+
+def _icims_tenant(host: str) -> str | None:
+    """Fold careers-garmin.icims.com, careers.garmin.com (?icims=1), and
+    peraton.jibeapply.com (?icims=1) onto one tenant name."""
+    if host.endswith(".icims.com"):
+        sub = host[: -len(".icims.com")]
+        return _ICIMS_PREFIX_RE.sub("", sub) or sub
+    if host.endswith(".jibeapply.com"):
+        return host[: -len(".jibeapply.com")]
+    m = _CUSTOM_CAREERS_HOST_RE.match(host)
+    return m.group(1) if m else None
+
+
+def _canonical_job_path(host: str, path: str, query: dict,
+                        raw_path: str | None = None) -> tuple[str, str, dict]:
     """Collapse a provider's interchangeable URL forms onto one identity.
 
     Takes an already-lowercased host and path plus the parsed query, and
@@ -863,6 +1024,12 @@ def _canonical_job_path(host: str, path: str, query: dict) -> tuple[str, str, di
     two postings that a query param would have told apart.
     """
     one = {k: (v[0] if isinstance(v, list) else v) for k, v in query.items()}
+
+    # Shortlinks like go.vansh.nyc/1Ro?s=y use case-sensitive base62 codes
+    # and pure tracking query params (?s=y).
+    if host in SHORTLINK_HOSTS:
+        kept_path = (raw_path if raw_path is not None else path).rstrip("/")
+        return host, kept_path, {}
 
     # Greenhouse ids are global, so every Greenhouse form -- including a
     # company's own careers page -- folds onto one key.
@@ -883,9 +1050,13 @@ def _canonical_job_path(host: str, path: str, query: dict) -> tuple[str, str, di
         if req and tenant and not tenant.startswith("wd"):
             return f"{tenant}.myworkdayjobs.com", f"/req/{req}", {}
         return host, path, query
-    if host.endswith(".icims.com"):
+    if host.endswith(".icims.com") or one.get("icims") == "1" or host.endswith(".jibeapply.com"):
         m = _ICIMS_JOB.match(path)
-        return (host, f"/jobs/{m.group(1)}", {}) if m else (host, path, query)
+        if m:
+            tenant = _icims_tenant(host)
+            canon_host = f"{tenant}.icims.com" if tenant else host
+            return canon_host, f"/jobs/{m.group(1)}", {}
+        return host, path, query
     if host == "jobs.apple.com":
         m = _APPLE_JOB.match(path)
         return (host, f"/details/{m.group(1)}", {}) if m else (host, path, query)
@@ -923,9 +1094,48 @@ def normalize_url(url: str) -> str:
     host = parsed.netloc.lower()
     if host.startswith("www."):
         host = host[4:]
-    host, path, kept = _canonical_job_path(host, parsed.path.rstrip("/").lower(), kept)
+    raw_path = parsed.path.rstrip("/")
+    host, path, kept = _canonical_job_path(host, raw_path.lower(), kept, raw_path=raw_path)
     query = urlencode(sorted(kept.items())) if kept else ""
     return f"{host}{path}" + (f"?{query}" if query else "")
+
+
+def resolve_shortlink(url: str) -> str:
+    """Resolve a known redirect shortlink (e.g. go.vansh.nyc) to its target URL.
+
+    Returns the original URL unchanged on any non-shortlink host, network
+    error, or unexpected response so a shortener hiccup never drops a posting.
+    """
+    if not RESOLVE_SHORTLINKS or not url:
+        return url
+    current = url.strip()
+    for _ in range(3):
+        parsed = urlparse(current)
+        host = parsed.netloc.lower()
+        if host.startswith("www."):
+            host = host[4:]
+        if host not in SHORTLINK_HOSTS:
+            return current
+        loc = None
+        try:
+            resp = requests.head(current, allow_redirects=False, timeout=8)
+            if resp.status_code in (301, 302, 303, 307, 308):
+                loc = resp.headers.get("Location")
+            elif resp.status_code in (403, 405):
+                resp = requests.get(current, allow_redirects=False, stream=True, timeout=8)
+                if resp.status_code in (301, 302, 303, 307, 308):
+                    loc = resp.headers.get("Location")
+                resp.close()
+        except Exception:
+            return current
+        if not loc:
+            return current
+        target = loc.strip()
+        tp = urlparse(target)
+        if tp.scheme not in ("http", "https") or not tp.netloc:
+            return current
+        current = target
+    return current
 
 
 def _row_identity(cells: list[str], link: str | None) -> str:
@@ -961,15 +1171,40 @@ def _best_link(links: list[str]) -> str | None:
     return max(pool, key=lambda u: (_link_specificity(u), -len(u)))
 
 
+def _td_text(td) -> str:
+    """Extract cell text without gluing <br>-separated locations together.
+
+    Leaves inline tags (<strong>, <a>, <span>) untouched so company and
+    role names never pick up stray commas, while turning <br> into ", "
+    and <summary>4 locations</summary>... into "4 locations: ...".
+    """
+    for br in td.find_all("br"):
+        br.replace_with(", ")
+    for summary in td.find_all("summary"):
+        summary.insert_after(": ")
+    text = td.get_text()
+    text = re.sub(r"\s*,\s*(?:,\s*)+", ", ", text)
+    text = re.sub(r":\s*,\s*", ": ", text)
+    return re.sub(r"\s+", " ", text).strip(" ,")
+
+
 def extract_rows_html(soup: BeautifulSoup) -> list[dict]:
     rows = []
     for tr in soup.find_all("tr"):
         tds = tr.find_all("td")
         if not tds:
             continue  # header row (th only)
-        cells = [td.get_text(strip=True) for td in tds]
-        links = [a.get("href") for a in tr.find_all("a", href=True) if a.get("href")]
-        link = _best_link(links)
+        # Prefer links outside the company cell (td[0]), matching markdown:
+        # company links point to company homepages/profiles, not the posting.
+        other_links = [
+            a.get("href") for td in tds[1:]
+            for a in td.find_all("a", href=True) if a.get("href")
+        ]
+        comp_links = [
+            a.get("href") for a in tds[0].find_all("a", href=True) if a.get("href")
+        ]
+        cells = [_td_text(td) for td in tds]
+        link = _best_link(other_links or comp_links)
         rows.append({"cells": cells, "link": link, "key": _row_identity(cells, link)})
     return rows
 
@@ -986,8 +1221,14 @@ def extract_rows_markdown(text: str) -> list[dict]:
         cells = []
         for c in raw_cells:
             cleaned = re.sub(r"</?br\s*/?>", ", ", c, flags=re.I)
+            cleaned = re.sub(r"</summary>", ": ", cleaned, flags=re.I)
             cleaned = re.sub(r"<[^>]+>", "", cleaned)
-            cleaned = re.sub(r"\s*,\s*,\s*", ", ", cleaned).strip(" ,")
+            cleaned = html.unescape(cleaned)
+            # Strip markdown bold/italic wrappers ("**4 locations**Tampa" -> "4 locations: Tampa")
+            cleaned = re.sub(r"\*\*([^*]+)\*\*(?=[A-Za-z])", r"\1: ", cleaned)
+            cleaned = re.sub(r"\*\*([^*]+)\*\*", r"\1", cleaned)
+            cleaned = re.sub(r"\s*,\s*(?:,\s*)+", ", ", cleaned)
+            cleaned = re.sub(r":\s*,\s*", ": ", cleaned).strip(" ,")
             cells.append(re.sub(r"\s+", " ", cleaned).strip())
         lowered = [c.lower() for c in cells]
         if sum(1 for c in lowered if c in HEADER_WORDS) >= 2:
@@ -1178,14 +1419,23 @@ def _save_json_dict(path: Path, data: dict) -> None:
 # new role behind it never surfaces. Since a missed posting costs more
 # than a duplicate, those fold company+role into the key.
 JOB_ID_RE = re.compile(r"\d{4,}")
-# Keys _canonical_job_path has already reduced to a requisition id. Short
-# Workday ids ("..._REQ636") fall under JOB_ID_RE's four digits.
-_CANONICAL_REQ_RE = re.compile(r"^[^/]+\.myworkdayjobs\.com/req/")
+# Standard UUIDs (Ashby, Lever, PinpointHQ, Dover, Workable, etc.) always
+# name a single posting even when their hex digits contain no 4-digit run.
+UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+# Keys _canonical_job_path has already reduced to a single posting id
+# (short Workday ids like "..._REQ636", or go.vansh.nyc shortlinks).
+_CANONICAL_REQ_RE = re.compile(
+    r"^(?:[^/]+\.myworkdayjobs\.com/req/|go\.vansh\.nyc/[^/?#]+$)"
+)
 
 
 def _is_requisition(key: str) -> bool:
     """True when a normalized URL names one posting on its own."""
-    return bool(JOB_ID_RE.search(key) or _CANONICAL_REQ_RE.match(key))
+    return bool(
+        JOB_ID_RE.search(key)
+        or UUID_RE.search(key)
+        or _CANONICAL_REQ_RE.match(key)
+    )
 
 # Dropped from the role signature: wording that varies between repos
 # without changing which job is meant.
@@ -1279,9 +1529,13 @@ def _recanonicalize_key(key: str) -> str:
     head, hash_sep, sig = key.partition("#")
     base, _, query = head.partition("?")
     host, slash, rest = base.partition("/")
-    parsed_query = {k: v[0] for k, v in parse_qs(query).items()}
+    parsed_query = {
+        k: v[0] for k, v in parse_qs(query).items()
+        if k.lower() not in TRACKING_PARAMS
+    }
+    raw_path = f"/{rest}" if slash and rest else ""
     host, path, parsed_query = _canonical_job_path(
-        host, f"/{rest}" if slash and rest else "", parsed_query)
+        host, raw_path.lower(), parsed_query, raw_path=raw_path)
     out = host + path
     if parsed_query:
         out += "?" + urlencode(sorted(parsed_query.items()))
@@ -1727,14 +1981,45 @@ def main():
     if migrated:
         print(f"Migrated {migrated} ledger entries to the current key format "
               f"({len(ledger)} distinct postings after merging duplicate URL forms).")
-    now = datetime.now(timezone.utc).isoformat()
+    now_dt = datetime.now(timezone.utc)
+    now = now_dt.isoformat()
 
-    undelivered = {k: v for k, v in _load_json_dict(UNDELIVERED_FILE).items() if k not in ledger}
+    # Pre-pass: when rebuilding a corrupt ledger, seed from ALL existing
+    # snapshots BEFORE fetching/diffing any source, so cross-repo dedup
+    # works regardless of SOURCES order and a fetch failure cannot drop
+    # a source's snapshot from the rebuilt ledger.
+    if reseed_from_snapshots:
+        for repo, path, mode in SOURCES:
+            label = source_id(repo, path)
+            state_file = STATE_DIR / (f"{repo}_{path}".replace("/", "_").replace(".md", "") + ".txt")
+            if state_file.exists():
+                old_text = state_file.read_text(encoding="utf-8")
+                for row in extract_rows(old_text):
+                    if keep_row(row, mode, label):
+                        ledger.setdefault(ledger_key(repo, row), now)
+
+    undelivered = {}
+    for k, v in _load_json_dict(UNDELIVERED_FILE).items():
+        if k in ledger:
+            continue
+        # Drop undelivered entries that have already aged past MAX_AGE_DAYS.
+        try:
+            if (now_dt - datetime.fromisoformat(v)).days >= MAX_AGE_DAYS:
+                continue
+        except (ValueError, TypeError):
+            pass
+        undelivered[k] = v
+
     fetch_failures = _load_json_dict(FETCH_FAILURES_FILE)
+    # Remove any stale owner-less keys left over from before source_id()
+    # included the repo owner.
+    valid_labels = {source_id(r, p) for r, p, _ in SOURCES}
+    fetch_failures = {k: v for k, v in fetch_failures.items() if k in valid_labels}
     fetched = 0
 
     pending = []          # rows that are new AND not already in the ledger
     seen_this_run = set() # guards against the same URL arriving from two repos
+    active_fresh_keys = set()  # live fresh keys across fetched sources (for pruning undelivered)
     # Snapshots are held back until delivery is confirmed. Advancing a
     # snapshot past a posting that never made it to Discord would hide the
     # row from the next run's diff, and the ledger wouldn't catch it either
@@ -1764,17 +2049,17 @@ def main():
             continue
 
         old_text = state_file.read_text(encoding="utf-8") if state_file.exists() else None
-        if reseed_from_snapshots:
-            for row in extract_rows(old_text):
-                if keep_row(row, mode, label):
-                    ledger.setdefault(ledger_key(repo, row), now)
+
+        for r in rows:
+            if is_fresh(r):
+                active_fresh_keys.add(ledger_key(repo, r))
 
         # The snapshot narrows down what changed; the ledger has the final
         # say on whether it's ever been sent.
         if old_text is not None:
             candidates = find_new_rows(repo, old_text, new_text, mode, label)
-            # Anything a previous run failed to deliver is a candidate again,
-            # even if its snapshot has since moved on.
+            # Anything a previous run failed to deliver is a candidate again
+            # (while still fresh), even if its snapshot has since moved on.
             known = {ledger_key(repo, r) for r in candidates}
             candidates += [r for r in rows if ledger_key(repo, r) in undelivered
                            and ledger_key(repo, r) not in known]
@@ -1784,15 +2069,15 @@ def main():
             print(f"No snapshot for {label}; falling back to full ledger comparison.")
             candidates = rows
 
-        # Drop anything the list itself says is past MAX_AGE_DAYS -- except
-        # a posting already owed from an earlier failed delivery, which is
-        # sent however old it has become.
-        def too_old(r):
-            return not is_fresh(r) and ledger_key(repo, r) not in undelivered
-        stale = sum(1 for r in candidates if too_old(r))
+        # Enforce the freshness cutoff strictly: only postings strictly less
+        # than MAX_AGE_DAYS old are ever posted to Discord.
+        stale = sum(1 for r in candidates if not is_fresh(r))
         if stale:
-            candidates = [r for r in candidates if not too_old(r)]
-            print(f"{label}: skipped {stale} row(s) posted over {MAX_AGE_DAYS} days ago.")
+            for r in candidates:
+                if not is_fresh(r):
+                    undelivered.pop(ledger_key(repo, r), None)
+            candidates = [r for r in candidates if is_fresh(r)]
+            print(f"{label}: skipped {stale} row(s) posted {MAX_AGE_DAYS}+ days ago.")
 
         unsent = []
         for r in candidates:
@@ -1807,6 +2092,32 @@ def main():
                 ledger[k] = ledger.pop(legacy)
                 relabelled += 1
                 continue
+
+            # Resolve redirect shortlinks (e.g. go.vansh.nyc) only for fresh,
+            # unseen candidates so cross-repo dedup matches SimplifyJobs and
+            # speedyapply, and the Apply button links straight to the ATS.
+            link = r.get("link")
+            if link:
+                host = urlparse(link).netloc.lower()
+                if host.startswith("www."):
+                    host = host[4:]
+                if host in SHORTLINK_HOSTS:
+                    resolved = resolve_shortlink(link)
+                    if resolved != link:
+                        r["_shortlink_key"] = k
+                        r["link"] = resolved
+                        r["key"] = _row_identity(r["cells"], resolved)
+                        # Re-check filters now that we have the real ATS URL
+                        # (may reveal PhD/grad slug or foreign Workday path).
+                        if not keep_row(r, mode, label):
+                            ledger[r["_shortlink_key"]] = now
+                            continue
+                        k = ledger_key(repo, r)
+                        if k in ledger or k in seen_this_run:
+                            ledger[r["_shortlink_key"]] = now
+                            continue
+                        seen_this_run.add(r["_shortlink_key"])
+
             seen_this_run.add(k)   # same job in two lists -> announce once
             unsent.append(r)
         skipped = len(candidates) - len(unsent)
@@ -1856,15 +2167,33 @@ def main():
         print(f"FLOOD GUARD: {len(pending)} rows exceeded threshold of {FLOOD_THRESHOLD}; "
               "sent a heads-up, then every posting as its own card.")
 
-    # Recorded card by card, so a run that dies partway keeps what it sent.
+    # Recorded card by card in memory and flushed periodically (and always in
+    # finally), avoiding rewriting the full 1MB+ ledger on every single card
+    # during spikes while still preserving progress if interrupted.
+    LEDGER_FLUSH_EVERY = 10
+    unsaved_cards = 0
+
     def record(item):
-        k = ledger_key(item["repo"], item["row"])
+        nonlocal unsaved_cards
+        row = item["row"]
+        k = ledger_key(item["repo"], row)
         ledger[k] = now
         undelivered.pop(k, None)
-        save_ledger(ledger)
+        short_k = row.get("_shortlink_key")
+        if short_k:
+            ledger[short_k] = now
+            undelivered.pop(short_k, None)
         _log_delivery(item, now)
+        unsaved_cards += 1
+        if unsaved_cards >= LEDGER_FLUSH_EVERY:
+            save_ledger(ledger)
+            unsaved_cards = 0
 
-    delivered = send_jobs_to_discord(pending, on_delivered=record)
+    try:
+        delivered = send_jobs_to_discord(pending, on_delivered=record)
+    finally:
+        if unsaved_cards:
+            save_ledger(ledger)
 
     # Only what Discord actually accepted goes in the ledger. The rest is
     # remembered in UNDELIVERED_FILE, and its source keeps the old
@@ -1872,9 +2201,22 @@ def main():
     # that went into `pending`, hence the identity set.
     delivered_ids = {id(item) for item in delivered}
     failed = [item for item in pending if id(item) not in delivered_ids]
+    failed_keys = set()
     for item in failed:
-        undelivered.setdefault(ledger_key(item["repo"], item["row"]), now)
+        k = ledger_key(item["repo"], item["row"])
+        undelivered.setdefault(k, now)
+        failed_keys.add(k)
+        short_k = item["row"].get("_shortlink_key")
+        if short_k:
+            undelivered.setdefault(short_k, now)
+            failed_keys.add(short_k)
     stale_sources = {item["state_file"] for item in failed}
+
+    # Prune undelivered entries that disappeared, closed, or aged out upstream
+    # when every source was successfully inspected this run.
+    if fetched == len(SOURCES):
+        keep_keys = active_fresh_keys | failed_keys
+        undelivered = {k: v for k, v in undelivered.items() if k in keep_keys}
 
     save_ledger(ledger)
     _save_json_dict(UNDELIVERED_FILE, undelivered)

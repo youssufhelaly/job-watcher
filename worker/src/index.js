@@ -56,7 +56,9 @@ export default {
 function shouldAlert(kind, source, scheduledTime) {
   if (source !== "cron" || !PERSISTENT.has(kind)) return true;
   const t = new Date(scheduledTime ?? Date.now());
-  return t.getUTCHours() % PERSISTENT_ALERT_HOURS === 0 && t.getUTCMinutes() < 30;
+  // Alert only on the top-of-hour tick (:00) every PERSISTENT_ALERT_HOURS,
+  // so changing cron frequency (e.g. */15 vs */30) never double-alerts.
+  return t.getUTCHours() % PERSISTENT_ALERT_HOURS === 0 && t.getUTCMinutes() === 0;
 }
 
 async function run(env, source, scheduledTime) {

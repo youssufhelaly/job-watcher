@@ -9,7 +9,7 @@
   // ~2.6 hours). Cloudflare's scheduler is punctual, so the cron lives here and
   // watch-jobs.yml is dispatched over the API instead.
   "triggers": {
-    "crons": ["*/30 * * * *"]
+    "crons": []
   },
 
   // Cron is the only trigger this Worker needs, so it gets no public URL at
