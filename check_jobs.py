@@ -50,6 +50,7 @@ from ats_sources import (
     ats_display_label,
     ats_source_id,
     filter_watchlist_lane,
+    is_rate_limit_error,
     load_watchlist,
     poll_ats_watchlist,
 )
@@ -2158,10 +2159,18 @@ def main():
         ats_seeded_boards = 0
         ats_seeded_rows = 0
         ats_new_count = 0
+        ats_rate_limited = 0
         for entry, raw_rows, err in poll_ats_watchlist(ats_watchlist, now=now_dt):
             src_key = ats_source_id(entry)
             display_label = ats_display_label(entry)
             if err is not None:
+                if is_rate_limit_error(err):
+                    # Transient WAF 429 on shared CI runner IPs (e.g. Workday)
+                    # does not mean a board is dead; clear any stale count so
+                    # it never triggers false "dead source" workflow failures.
+                    fetch_failures.pop(src_key, None)
+                    ats_rate_limited += 1
+                    continue
                 fetch_failures[src_key] = int(fetch_failures.get(src_key, 0)) + 1
                 ats_failed_fetch += 1
                 print(f"Failed to fetch {src_key} ({fetch_failures[src_key]} run(s) in a row): {err}")
@@ -2227,8 +2236,9 @@ def main():
             ats_snapshots_updates[src_key] = current_keys
 
         ats_elapsed = time.monotonic() - ats_t0
+        rl_note = f", {ats_rate_limited} rate-limited" if ats_rate_limited else ""
         print(f"Direct ATS ({WATCH_LANE}): polled {len(ats_watchlist)} boards in {ats_elapsed:.1f}s "
-              f"({ats_fetched} ok, {ats_failed_fetch} failed, "
+              f"({ats_fetched} ok{rl_note}, {ats_failed_fetch} failed, "
               f"{ats_seeded_boards} newly seeded [{ats_seeded_rows} jobs], "
               f"{ats_new_count} new fresh candidate(s)).")
 

@@ -46,6 +46,7 @@ jobs:
           EXCLUDE_GRAD_LEVEL: "1"
           EXCLUDE_NEW_GRAD: "1"
           ALLOWED_REGIONS: "USA,Canada"
+          MIN_COMPANY_TIER: "B"
         run: python daily_digest.py
 
       - name: Save digest watermark

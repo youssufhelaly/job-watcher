@@ -42,10 +42,21 @@ ATS_REPO_ID = "direct-ats"
 WATCHLIST_FILE = Path(__file__).resolve().parent / "ats_watchlist.json"
 ATS_WORKERS = max(1, min(20, int(os.environ.get("ATS_WORKERS", "12"))))
 ATS_TIMEOUT = max(5, min(60, int(os.environ.get("ATS_TIMEOUT", "30"))))
+RATE_LIMIT_PREFIX = "rate-limited: "
+
+
+class RateLimitError(RuntimeError):
+    """Raised when an ATS edge WAF throttles this runner IP (HTTP 429)."""
+
+
+def is_rate_limit_error(err: str | None) -> bool:
+    return bool(err and err.startswith(RATE_LIMIT_PREFIX))
+
 
 # Workday clusters (wd1, wd3, wd5, wd12) have independent edge limits; wd3
 # is the strictest. Serialize requests per cluster so wd1/wd3/wd5/wd12 run
-# concurrently without bursting any single cluster.
+# concurrently without bursting any single cluster, and trip a per-run
+# circuit breaker if the runner IP is already being 429'd by Workday's WAF.
 _WORKDAY_CLUSTER_LOCKS: dict[str, threading.Lock] = {}
 _WORKDAY_CLUSTER_LAST: dict[str, float] = {}
 _WORKDAY_META_LOCK = threading.Lock()
@@ -53,6 +64,43 @@ _WORKDAY_CLUSTER_INTERVALS = {
     "wd3": 1.5,
 }
 _WORKDAY_DEFAULT_INTERVAL = 0.5
+_WORKDAY_CLUSTER_429_LIMIT = 2
+_WORKDAY_GLOBAL_429_LIMIT = 4
+
+
+class _WorkdayCircuitBreaker:
+    """Per-run tracker that short-circuits Workday bursts on throttled IPs."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._cluster_429s: dict[str, int] = {}
+        self._global_429s = 0
+        self._global_ok = 0
+
+    def is_tripped(self, cluster: str) -> bool:
+        with self._lock:
+            if self._cluster_429s.get(cluster, 0) >= _WORKDAY_CLUSTER_429_LIMIT:
+                return True
+            if self._global_ok == 0 and self._global_429s >= _WORKDAY_GLOBAL_429_LIMIT:
+                return True
+            return False
+
+    def has_seen_429(self, cluster: str) -> bool:
+        with self._lock:
+            return self._cluster_429s.get(cluster, 0) > 0 or self._global_429s > 0
+
+    def record_429(self, cluster: str) -> None:
+        with self._lock:
+            self._cluster_429s[cluster] = self._cluster_429s.get(cluster, 0) + 1
+            self._global_429s += 1
+
+    def record_ok(self, cluster: str) -> None:
+        with self._lock:
+            self._cluster_429s[cluster] = 0
+            self._global_ok += 1
+
+
+_ACTIVE_WD_BREAKER: _WorkdayCircuitBreaker | None = None
 
 _USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -422,6 +470,10 @@ def _request_with_retry(session: requests.Session, url: str, *,
                         params: Any = None,
                         wd_cluster: str | None = None) -> requests.Response:
     """Execute GET/POST with one polite retry on transient network/5xx/429."""
+    breaker = _ACTIVE_WD_BREAKER if wd_cluster else None
+    if wd_cluster and breaker and breaker.is_tripped(wd_cluster):
+        raise RateLimitError(f"Workday {wd_cluster} throttled on this runner IP")
+
     last_err: Exception | None = None
     interval = (
         _WORKDAY_CLUSTER_INTERVALS.get(wd_cluster, _WORKDAY_DEFAULT_INTERVAL)
@@ -430,6 +482,8 @@ def _request_with_retry(session: requests.Session, url: str, *,
     for attempt in range(2):
         try:
             if wd_cluster:
+                if breaker and breaker.is_tripped(wd_cluster):
+                    raise RateLimitError(f"Workday {wd_cluster} throttled on this runner IP")
                 lock = _workday_lock(wd_cluster)
                 with lock:
                     now_m = time.monotonic()
@@ -448,21 +502,31 @@ def _request_with_retry(session: requests.Session, url: str, *,
                     if post_body is not None
                     else session.get(url, params=params, timeout=ATS_TIMEOUT)
                 )
-            if resp.status_code == 429 or resp.status_code >= 500:
+            if resp.status_code == 429:
+                if wd_cluster and breaker:
+                    already_hot = breaker.has_seen_429(wd_cluster)
+                    breaker.record_429(wd_cluster)
+                    if already_hot or breaker.is_tripped(wd_cluster):
+                        raise RateLimitError(f"429 Too Many Requests for {url}")
                 if attempt == 0:
                     retry_after = resp.headers.get("Retry-After")
                     try:
-                        delay = (
-                            min(10.0, float(retry_after))
-                            if retry_after
-                            else (3.0 if resp.status_code == 429 else 1.5)
-                        )
+                        delay = min(5.0, float(retry_after)) if retry_after else 1.5
                     except ValueError:
-                        delay = 3.0
+                        delay = 1.5
                     time.sleep(delay)
                     continue
+                raise RateLimitError(f"429 Too Many Requests for {url}")
+            if resp.status_code >= 500:
+                if attempt == 0:
+                    time.sleep(1.5)
+                    continue
             resp.raise_for_status()
+            if wd_cluster and breaker:
+                breaker.record_ok(wd_cluster)
             return resp
+        except RateLimitError:
+            raise
         except requests.RequestException as e:
             last_err = e
             if attempt == 0:
@@ -761,6 +825,12 @@ def _fetch_workday(session: requests.Session, entry: dict[str, Any],
                     },
                     wd_cluster=wd,
                 )
+            except RateLimitError:
+                # Never save a truncated partial snapshot when the intern
+                # facet query was throttled -- retry cleanly next run.
+                if offset == 0:
+                    raise
+                break
             except Exception:
                 break
             items = page.get("jobPostings") if isinstance(page, dict) else None
@@ -779,6 +849,8 @@ def _fetch_workday(session: requests.Session, entry: dict[str, Any],
             )
             if isinstance(searched, dict) and isinstance(searched.get("jobPostings"), list):
                 _absorb(searched["jobPostings"])
+        except RateLimitError:
+            raise
         except Exception:
             pass
 
@@ -1221,6 +1293,9 @@ def poll_ats_watchlist(
     if not watchlist:
         return []
 
+    global _ACTIVE_WD_BREAKER
+    _ACTIVE_WD_BREAKER = _WorkdayCircuitBreaker()
+
     def _run_one(entry: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]] | None, str | None]:
         fetcher = _FETCHERS.get(entry["ats"].lower())
         if fetcher is None:
@@ -1229,6 +1304,8 @@ def poll_ats_watchlist(
         session.headers.update({"User-Agent": _USER_AGENT})
         try:
             return entry, fetcher(session, entry, now), None
+        except RateLimitError as e:
+            return entry, None, f"{RATE_LIMIT_PREFIX}{e}"
         except Exception as e:
             return entry, None, str(e)
         finally:
@@ -1248,14 +1325,17 @@ def poll_ats_watchlist(
 
     results: list[tuple[dict[str, Any], list[dict[str, Any]] | None, str | None] | None] = [None] * len(watchlist)
 
-    with (
-        concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as fast_pool,
-        concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(4, len(cluster_order)))) as wd_pool,
-    ):
-        futures = {fast_pool.submit(_run_one, e): i for i, e in indexed_fast}
-        futures.update({wd_pool.submit(_run_one, e): i for i, e in indexed_wd})
-        for fut in concurrent.futures.as_completed(futures):
-            results[futures[fut]] = fut.result()
+    try:
+        with (
+            concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as fast_pool,
+            concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(4, len(cluster_order)))) as wd_pool,
+        ):
+            futures = {fast_pool.submit(_run_one, e): i for i, e in indexed_fast}
+            futures.update({wd_pool.submit(_run_one, e): i for i, e in indexed_wd})
+            for fut in concurrent.futures.as_completed(futures):
+                results[futures[fut]] = fut.result()
+    finally:
+        _ACTIVE_WD_BREAKER = None
 
     return [r for r in results if r is not None]
 
@@ -1267,7 +1347,8 @@ if __name__ == "__main__":
     results = poll_ats_watchlist(wl)
     elapsed = time.monotonic() - t0
     ok = sum(1 for _, rows, err in results if err is None)
-    failed = [(ats_source_id(e), err) for e, _, err in results if err is not None]
+    rate_limited = [(ats_source_id(e), err) for e, _, err in results if is_rate_limit_error(err)]
+    failed = [(ats_source_id(e), err) for e, _, err in results if err is not None and not is_rate_limit_error(err)]
     total_rows = sum(len(rows or []) for _, rows, err in results if err is None)
     fresh_rows = []
     for e, rows, err in results:
@@ -1277,7 +1358,7 @@ if __name__ == "__main__":
             age = r["cells"][-1]
             if age.endswith("h") or age in ("0d", "1d", ""):
                 fresh_rows.append((ats_display_label(e), r))
-    print(f"[{lane}] Polled {len(wl)} ATS boards in {elapsed:.1f}s: {ok} ok, {len(failed)} failed, "
+    print(f"[{lane}] Polled {len(wl)} ATS boards in {elapsed:.1f}s: {ok} ok, {len(rate_limited)} rate-limited, {len(failed)} failed, "
           f"{total_rows} tech intern/co-op rows ({len(fresh_rows)} fresh <2d).")
     if failed:
         print("Failed boards:")
