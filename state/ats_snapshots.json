@@ -645,6 +645,9 @@
 "asml.myworkdayjobs.com/req/j-00359214",
 "asml.myworkdayjobs.com/req/j-00359232"
 ],
+"ats:workday/boeing/EXTERNAL_CAREERS": [
+"boeing.myworkdayjobs.com/req/jr2026530416"
+],
 "ats:workday/capitalone/Capital_One": [],
 "ats:workday/ciena/Careers": [
 "ciena.myworkdayjobs.com/req/r031692",
@@ -700,6 +703,9 @@
 "hp.myworkdayjobs.com/req/3168142",
 "hp.myworkdayjobs.com/req/3171404",
 "hp.myworkdayjobs.com/req/uni4756"
+],
+"ats:workday/ngc/northrop_grumman_external_site": [
+"ngc.myworkdayjobs.com/req/r10263029"
 ],
 "ats:workday/nvidia/NVIDIAExternalCareerSite": [
 "nvidia.myworkdayjobs.com/req/jr2026667",
