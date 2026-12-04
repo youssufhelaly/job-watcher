@@ -35,9 +35,11 @@
 "amazon.jobs/jobs/10620592",
 "amazon.jobs/jobs/3145033"
 ],
+"ats:ashby/1password": [],
 "ats:ashby/abridge": [
 "jobs.ashbyhq.com/abridge/aab11857-7ed3-4fc5-aab3-35256601117e"
 ],
+"ats:ashby/anyscale": [],
 "ats:ashby/applied": [
 "jobs.ashbyhq.com/applied/5bb0567a-8d07-4cc4-be7c-c06b31361883",
 "jobs.ashbyhq.com/applied/91e0686e-272a-4780-b33d-d7860b94a7b4",
@@ -46,12 +48,31 @@
 "jobs.ashbyhq.com/applied/edc2528d-6e6c-4a67-b871-bfe7d9c890b4"
 ],
 "ats:ashby/baseten": [],
+"ats:ashby/bedrock-robotics": [
+"jobs.ashbyhq.com/bedrock-robotics/0331551e-c18e-428a-8e91-e6cb25c9c2e8",
+"jobs.ashbyhq.com/bedrock-robotics/1f413f83-b897-4938-a19e-ab91bd326c51",
+"jobs.ashbyhq.com/bedrock-robotics/66deac22-a655-413e-8f46-3d956860619a",
+"jobs.ashbyhq.com/bedrock-robotics/77759050-75f5-45ed-a3a8-35b665daaadc",
+"jobs.ashbyhq.com/bedrock-robotics/8927dd7e-a48d-49a2-92eb-09ec059432f4",
+"jobs.ashbyhq.com/bedrock-robotics/8c7bad61-50e3-4702-be36-72e9b72a9760",
+"jobs.ashbyhq.com/bedrock-robotics/949feb1b-c60f-43c5-94de-7dd9cd70ba4a",
+"jobs.ashbyhq.com/bedrock-robotics/96a6423e-7439-4cb4-9109-117b14e47f7c",
+"jobs.ashbyhq.com/bedrock-robotics/c51d682e-58ee-44de-886f-4cfacb56d2e1",
+"jobs.ashbyhq.com/bedrock-robotics/c9c08251-6a42-4f9c-be4d-2621995cc8f9",
+"jobs.ashbyhq.com/bedrock-robotics/cb06dc4f-3e78-4546-897d-b39ba12a9178",
+"jobs.ashbyhq.com/bedrock-robotics/d7da851b-55c2-45d4-bf8b-aa879282f25c",
+"jobs.ashbyhq.com/bedrock-robotics/e199e72a-0361-40dc-8fd3-e02e534af85a"
+],
 "ats:ashby/benchling": [
 "jobs.ashbyhq.com/benchling/96370d1b-d35e-446b-8e26-dce088860099"
 ],
 "ats:ashby/cerebras": [],
 "ats:ashby/character": [],
 "ats:ashby/cinder": [],
+"ats:ashby/clerk": [],
+"ats:ashby/clickhouse": [
+"jobs.ashbyhq.com/clickhouse/558c0c16-5fde-407a-966b-7a2255d3531b"
+],
 "ats:ashby/cognition": [],
 "ats:ashby/cohere": [
 "jobs.ashbyhq.com/cohere/36d1f52f-8270-4652-adf5-5303a0ff341b",
@@ -61,6 +82,7 @@
 "ats:ashby/decagon": [
 "jobs.ashbyhq.com/decagon/16529089-a048-4bc3-8456-3f197135e00b"
 ],
+"ats:ashby/drata": [],
 "ats:ashby/elevenlabs": [],
 "ats:ashby/fireworks": [],
 "ats:ashby/harvey": [],
@@ -78,6 +100,8 @@
 "ats:ashby/modal": [
 "jobs.ashbyhq.com/modal/38888294-6bc7-4dab-b072-6d0f0c2ed79a"
 ],
+"ats:ashby/motherduck": [],
+"ats:ashby/neon": [],
 "ats:ashby/notion": [
 "jobs.ashbyhq.com/notion/27090d0f-07d3-419b-adaa-837b5e22f947",
 "jobs.ashbyhq.com/notion/3fba1c39-c5cb-47d7-9ad2-1cec4d7e9d0c",
@@ -112,6 +136,7 @@
 "ats:ashby/replit": [
 "jobs.ashbyhq.com/replit/2c147ccb-2557-40f8-aab9-64422cef220c"
 ],
+"ats:ashby/resend": [],
 "ats:ashby/rivianvw.tech": [
 "jobs.ashbyhq.com/rivianvw.tech/046d2458-3f89-4745-ab71-1f9936788fd4",
 "jobs.ashbyhq.com/rivianvw.tech/220a440e-5298-4450-a00d-a4fb6391c1d6",
@@ -133,6 +158,15 @@
 "jobs.ashbyhq.com/rivianvw.tech/eebfb0d2-b4d7-407b-941e-51f53f5412ec",
 "jobs.ashbyhq.com/rivianvw.tech/f421a524-72da-4dd6-a549-bbee9e98622e"
 ],
+"ats:ashby/saronic": [
+"jobs.ashbyhq.com/saronic/0fa1ca8f-0dca-43cc-a5fa-59c40840986f",
+"jobs.ashbyhq.com/saronic/2b037fca-754c-4077-b224-eb35cf2b2b97",
+"jobs.ashbyhq.com/saronic/60afb634-5515-4347-824a-3816735541c2",
+"jobs.ashbyhq.com/saronic/6118e5ce-36b0-4f9a-a0c4-34dceb46b9c1",
+"jobs.ashbyhq.com/saronic/c7779462-3c4c-44d9-8314-1be93a0e478a",
+"jobs.ashbyhq.com/saronic/cffe4bc2-5f34-45bf-904d-e9a6c8a8e5ce",
+"jobs.ashbyhq.com/saronic/f52ae6eb-7eba-4c64-97c7-57e2a234e088"
+],
 "ats:ashby/sierra": [
 "jobs.ashbyhq.com/sierra/34b31b67-268c-4270-b48f-72e59064c96e",
 "jobs.ashbyhq.com/sierra/ef896ee9-e903-4a1f-84c2-537373cb9081"
@@ -142,10 +176,14 @@
 ],
 "ats:ashby/suno": [],
 "ats:ashby/supabase": [],
+"ats:ashby/temporal": [],
 "ats:ashby/thinkingmachines": [],
 "ats:ashby/vanta": [],
+"ats:ashby/warp": [],
 "ats:ashby/watershed": [],
 "ats:ashby/wealthsimple": [],
+"ats:ashby/webflow": [],
+"ats:ashby/workos": [],
 "ats:ashby/worldlabs": [],
 "ats:ashby/writer": [],
 "ats:ashby/zip": [],
@@ -261,7 +299,9 @@
 ],
 "ats:greenhouse/anthropic": [],
 "ats:greenhouse/asana": [],
+"ats:greenhouse/asteralabs": [],
 "ats:greenhouse/block": [],
+"ats:greenhouse/boxinc": [],
 "ats:greenhouse/brex": [],
 "ats:greenhouse/c3iot": [
 "greenhouse.io/jobs/8738918002",
@@ -317,6 +357,24 @@
 "greenhouse.io/jobs/8933791002"
 ],
 "ats:greenhouse/duolingounirecruitment": [],
+"ats:greenhouse/dvtrading": [
+"greenhouse.io/jobs/4702083005",
+"greenhouse.io/jobs/4719118005",
+"greenhouse.io/jobs/4719119005",
+"greenhouse.io/jobs/4722749005",
+"greenhouse.io/jobs/4732429005",
+"greenhouse.io/jobs/4732697005",
+"greenhouse.io/jobs/4733133005",
+"greenhouse.io/jobs/4733138005"
+],
+"ats:greenhouse/elastic": [],
+"ats:greenhouse/epicgames": [
+"greenhouse.io/jobs/6138134004",
+"greenhouse.io/jobs/6138140004",
+"greenhouse.io/jobs/6147167004",
+"greenhouse.io/jobs/6148799004",
+"greenhouse.io/jobs/6251540004"
+],
 "ats:greenhouse/faire": [
 "greenhouse.io/jobs/8870975002"
 ],
@@ -342,6 +400,17 @@
 "ats:greenhouse/flowtraders": [
 "greenhouse.io/jobs/8047166"
 ],
+"ats:greenhouse/flyzipline": [
+"greenhouse.io/jobs/7891110003",
+"greenhouse.io/jobs/7893946003",
+"greenhouse.io/jobs/7894335003",
+"greenhouse.io/jobs/7903823003",
+"greenhouse.io/jobs/7903889003",
+"greenhouse.io/jobs/7990632003",
+"greenhouse.io/jobs/7999929003",
+"greenhouse.io/jobs/8020863003",
+"greenhouse.io/jobs/8020865003"
+],
 "ats:greenhouse/gitlab": [],
 "ats:greenhouse/gleanwork": [],
 "ats:greenhouse/gusto": [
@@ -365,6 +434,28 @@
 "greenhouse.io/jobs/8052351"
 ],
 "ats:greenhouse/klaviyo": [],
+"ats:greenhouse/lucidmotors": [
+"greenhouse.io/jobs/5290758007",
+"greenhouse.io/jobs/5290790007",
+"greenhouse.io/jobs/5290796007",
+"greenhouse.io/jobs/5290844007",
+"greenhouse.io/jobs/5290848007",
+"greenhouse.io/jobs/5290899007",
+"greenhouse.io/jobs/5290904007",
+"greenhouse.io/jobs/5290911007",
+"greenhouse.io/jobs/5290915007",
+"greenhouse.io/jobs/5290917007",
+"greenhouse.io/jobs/5290919007",
+"greenhouse.io/jobs/5290921007",
+"greenhouse.io/jobs/5290923007",
+"greenhouse.io/jobs/5290925007",
+"greenhouse.io/jobs/5290937007",
+"greenhouse.io/jobs/5290941007",
+"greenhouse.io/jobs/5290947007",
+"greenhouse.io/jobs/5290949007",
+"greenhouse.io/jobs/5306844007",
+"greenhouse.io/jobs/5306854007"
+],
 "ats:greenhouse/lyft": [
 "greenhouse.io/jobs/8767534002",
 "greenhouse.io/jobs/8767697002",
@@ -433,6 +524,9 @@
 "greenhouse.io/jobs/8885715002",
 "greenhouse.io/jobs/8885733002"
 ],
+"ats:greenhouse/purestorage": [
+"greenhouse.io/jobs/8249749"
+],
 "ats:greenhouse/quberesearchandtechnologies": [
 "greenhouse.io/jobs/8777760002"
 ],
@@ -440,6 +534,12 @@
 "greenhouse.io/jobs/8500265002"
 ],
 "ats:greenhouse/reddit": [],
+"ats:greenhouse/relativity": [],
+"ats:greenhouse/riotgames": [
+"greenhouse.io/jobs/8356372",
+"greenhouse.io/jobs/8356525",
+"greenhouse.io/jobs/8356716"
+],
 "ats:greenhouse/robinhood": [
 "greenhouse.io/jobs/8383312",
 "greenhouse.io/jobs/8383411",
@@ -448,6 +548,38 @@
 ],
 "ats:greenhouse/roblox": [
 "greenhouse.io/jobs/8386080"
+],
+"ats:greenhouse/rocketlab": [
+"greenhouse.io/jobs/7984564003",
+"greenhouse.io/jobs/7984943003",
+"greenhouse.io/jobs/7986820003",
+"greenhouse.io/jobs/7986872003",
+"greenhouse.io/jobs/7986874003",
+"greenhouse.io/jobs/7986954003",
+"greenhouse.io/jobs/7987020003",
+"greenhouse.io/jobs/7988835003",
+"greenhouse.io/jobs/7989904003",
+"greenhouse.io/jobs/7990043003",
+"greenhouse.io/jobs/7990138003",
+"greenhouse.io/jobs/7990270003",
+"greenhouse.io/jobs/7990272003",
+"greenhouse.io/jobs/7990683003",
+"greenhouse.io/jobs/7991448003",
+"greenhouse.io/jobs/7991769003",
+"greenhouse.io/jobs/7996576003",
+"greenhouse.io/jobs/7996623003",
+"greenhouse.io/jobs/7998598003",
+"greenhouse.io/jobs/8007202003",
+"greenhouse.io/jobs/8007204003",
+"greenhouse.io/jobs/8042031003",
+"greenhouse.io/jobs/8042092003",
+"greenhouse.io/jobs/8042094003",
+"greenhouse.io/jobs/8205829003",
+"greenhouse.io/jobs/8217182003"
+],
+"ats:greenhouse/rubrik": [
+"greenhouse.io/jobs/8350601",
+"greenhouse.io/jobs/8412766"
 ],
 "ats:greenhouse/samsara": [
 "greenhouse.io/jobs/8214590",
@@ -511,6 +643,7 @@
 "greenhouse.io/jobs/8332681",
 "greenhouse.io/jobs/8332683"
 ],
+"ats:greenhouse/tailscale": [],
 "ats:greenhouse/tenstorrent": [],
 "ats:greenhouse/toast": [],
 "ats:greenhouse/togetherai": [
@@ -543,6 +676,7 @@
 "greenhouse.io/jobs/8350832"
 ],
 "ats:greenhouse/xtxmarketstechnologies": [],
+"ats:greenhouse/zscaler": [],
 "ats:lever/belvederetrading": [],
 "ats:lever/palantir": [
 "jobs.lever.co/palantir/09846827-b931-4a9f-bd64-c3bb8860187b",
