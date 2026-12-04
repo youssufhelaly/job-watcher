@@ -229,7 +229,6 @@
 ],
 "ats:eightfold/qualcomm.com": [
 "careers.qualcomm.com/careers/job/446720737089",
-"careers.qualcomm.com/careers/job/446720740637",
 "careers.qualcomm.com/careers/job/446721246663",
 "careers.qualcomm.com/careers/job/446721862429",
 "careers.qualcomm.com/careers/job/446721862430",
@@ -796,6 +795,22 @@
 ],
 "ats:smartrecruiters/ubisoft2": [],
 "ats:smartrecruiters/wix2": [],
+"ats:workday/adobe/external_experienced": [
+"adobe.myworkdayjobs.com/req/r172064",
+"adobe.myworkdayjobs.com/req/r173408",
+"adobe.myworkdayjobs.com/req/r173804"
+],
+"ats:workday/analogdevices/External": [
+"analogdevices.myworkdayjobs.com/req/r267465",
+"analogdevices.myworkdayjobs.com/req/r268078",
+"analogdevices.myworkdayjobs.com/req/r268555",
+"analogdevices.myworkdayjobs.com/req/r269543",
+"analogdevices.myworkdayjobs.com/req/r269550",
+"analogdevices.myworkdayjobs.com/req/r269551",
+"analogdevices.myworkdayjobs.com/req/r269552",
+"analogdevices.myworkdayjobs.com/req/r269554",
+"analogdevices.myworkdayjobs.com/req/r269555"
+],
 "ats:workday/asml/asmlext1": [
 "asml.myworkdayjobs.com/req/j-00355369",
 "asml.myworkdayjobs.com/req/j-00355371",
@@ -808,6 +823,7 @@
 "asml.myworkdayjobs.com/req/j-00359214",
 "asml.myworkdayjobs.com/req/j-00359232"
 ],
+"ats:workday/autodesk/Ext": [],
 "ats:workday/boeing/EXTERNAL_CAREERS": [
 "boeing.myworkdayjobs.com/req/jr2026530416"
 ],
@@ -823,6 +839,16 @@
 "ciena.myworkdayjobs.com/req/r032102",
 "ciena.myworkdayjobs.com/req/r032103",
 "ciena.myworkdayjobs.com/req/r032186"
+],
+"ats:workday/cisco/cisco_careers": [
+"cisco.myworkdayjobs.com/req/2023986",
+"cisco.myworkdayjobs.com/req/2024535",
+"cisco.myworkdayjobs.com/req/2024641",
+"cisco.myworkdayjobs.com/req/2024756",
+"cisco.myworkdayjobs.com/req/2024757",
+"cisco.myworkdayjobs.com/req/2026915",
+"cisco.myworkdayjobs.com/req/2031436",
+"cisco.myworkdayjobs.com/req/2032589"
 ],
 "ats:workday/geaerospace/ge_externalsite": [
 "geaerospace.myworkdayjobs.com/req/r5040904",
@@ -867,6 +893,27 @@
 "hp.myworkdayjobs.com/req/3171404",
 "hp.myworkdayjobs.com/req/uni4756"
 ],
+"ats:workday/intel/External": [
+"intel.myworkdayjobs.com/req/jr0286938",
+"intel.myworkdayjobs.com/req/jr0287640"
+],
+"ats:workday/marvell/MarvellCareers": [
+"marvell.myworkdayjobs.com/req/2603865",
+"marvell.myworkdayjobs.com/req/2604465",
+"marvell.myworkdayjobs.com/req/2604571",
+"marvell.myworkdayjobs.com/req/2604621",
+"marvell.myworkdayjobs.com/req/2605267"
+],
+"ats:workday/mastercard/Campus": [],
+"ats:workday/micron/External": [
+"micron.myworkdayjobs.com/req/jr111823",
+"micron.myworkdayjobs.com/req/jr113941",
+"micron.myworkdayjobs.com/req/jr115934",
+"micron.myworkdayjobs.com/req/jr117486",
+"micron.myworkdayjobs.com/req/jr117498",
+"micron.myworkdayjobs.com/req/jr118889",
+"micron.myworkdayjobs.com/req/jr119347"
+],
 "ats:workday/ngc/northrop_grumman_external_site": [
 "ngc.myworkdayjobs.com/req/r10263029"
 ],
@@ -879,6 +926,13 @@
 "nvidia.myworkdayjobs.com/req/jr2029332",
 "nvidia.myworkdayjobs.com/req/jr2029794",
 "nvidia.myworkdayjobs.com/req/jr2030447"
+],
+"ats:workday/paypal/jobs": [
+"paypal.myworkdayjobs.com/req/r0138581",
+"paypal.myworkdayjobs.com/req/r0138582",
+"paypal.myworkdayjobs.com/req/r0138583",
+"paypal.myworkdayjobs.com/req/r0138586",
+"paypal.myworkdayjobs.com/req/r0138587"
 ],
 "ats:workday/salesforce/External_Career_Site": [
 "salesforce.myworkdayjobs.com/req/jr340771",
@@ -897,5 +951,9 @@
 "salesforce.myworkdayjobs.com/req/jr366248",
 "salesforce.myworkdayjobs.com/req/jr366655",
 "salesforce.myworkdayjobs.com/req/jr369852"
+],
+"ats:workday/visa/Visa_Early_Careers": [
+"visa.myworkdayjobs.com/req/ref091124w",
+"visa.myworkdayjobs.com/req/ref091284w"
 ]
 }
