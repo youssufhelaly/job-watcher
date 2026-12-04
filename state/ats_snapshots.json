@@ -827,6 +827,10 @@
 "ats:workday/boeing/EXTERNAL_CAREERS": [
 "boeing.myworkdayjobs.com/req/jr2026530416"
 ],
+"ats:workday/cadence/University_Talent_Intern": [
+"cadence.myworkdayjobs.com/req/r54158",
+"cadence.myworkdayjobs.com/req/r57179"
+],
 "ats:workday/capitalone/Capital_One": [],
 "ats:workday/ciena/Careers": [
 "ciena.myworkdayjobs.com/req/r031692",
@@ -841,14 +845,13 @@
 "ciena.myworkdayjobs.com/req/r032186"
 ],
 "ats:workday/cisco/cisco_careers": [
-"cisco.myworkdayjobs.com/req/2023986",
 "cisco.myworkdayjobs.com/req/2024535",
 "cisco.myworkdayjobs.com/req/2024641",
 "cisco.myworkdayjobs.com/req/2024756",
 "cisco.myworkdayjobs.com/req/2024757",
+"cisco.myworkdayjobs.com/req/2025180",
 "cisco.myworkdayjobs.com/req/2026915",
-"cisco.myworkdayjobs.com/req/2031436",
-"cisco.myworkdayjobs.com/req/2032589"
+"cisco.myworkdayjobs.com/req/2031436"
 ],
 "ats:workday/geaerospace/ge_externalsite": [
 "geaerospace.myworkdayjobs.com/req/r5040904",
@@ -950,8 +953,13 @@
 "salesforce.myworkdayjobs.com/req/jr366655",
 "salesforce.myworkdayjobs.com/req/jr369852"
 ],
+"ats:workday/visa/Visa": [
+"visa.myworkdayjobs.com/req/ref091124w",
+"visa.myworkdayjobs.com/req/ref091284w"
+],
 "ats:workday/visa/Visa_Early_Careers": [
 "visa.myworkdayjobs.com/req/ref091124w",
 "visa.myworkdayjobs.com/req/ref091284w"
-]
+],
+"ats:workday/workday/Workday": []
 }
