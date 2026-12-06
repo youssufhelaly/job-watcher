@@ -234,7 +234,7 @@
 ],
 "ats:eightfold/qualcomm.com": [
 "careers.qualcomm.com/careers/job/446720737089",
-"careers.qualcomm.com/careers/job/446720740540",
+"careers.qualcomm.com/careers/job/446720740525",
 "careers.qualcomm.com/careers/job/446721246663",
 "careers.qualcomm.com/careers/job/446721862429",
 "careers.qualcomm.com/careers/job/446721862430",
@@ -850,6 +850,10 @@
 "cisco.myworkdayjobs.com/req/2025375",
 "cisco.myworkdayjobs.com/req/2031436"
 ],
+"ats:workday/crowdstrike/crowdstrikecareers": [
+"crowdstrike.myworkdayjobs.com/req/r30621",
+"crowdstrike.myworkdayjobs.com/req/r30622"
+],
 "ats:workday/geaerospace/ge_externalsite": [
 "geaerospace.myworkdayjobs.com/req/r5040904",
 "geaerospace.myworkdayjobs.com/req/r5043004",
@@ -895,6 +899,7 @@
 ],
 "ats:workday/intel/External": [
 "intel.myworkdayjobs.com/req/jr0286938",
+"intel.myworkdayjobs.com/req/jr0287517",
 "intel.myworkdayjobs.com/req/jr0287640"
 ],
 "ats:workday/marvell/MarvellCareers": [
@@ -905,15 +910,7 @@
 "marvell.myworkdayjobs.com/req/2605267"
 ],
 "ats:workday/mastercard/Campus": [],
-"ats:workday/micron/External": [
-"micron.myworkdayjobs.com/req/jr111823",
-"micron.myworkdayjobs.com/req/jr113941",
-"micron.myworkdayjobs.com/req/jr115934",
-"micron.myworkdayjobs.com/req/jr117486",
-"micron.myworkdayjobs.com/req/jr117498",
-"micron.myworkdayjobs.com/req/jr118889",
-"micron.myworkdayjobs.com/req/jr119347"
-],
+"ats:workday/micron/External": [],
 "ats:workday/ngc/northrop_grumman_external_site": [
 "ngc.myworkdayjobs.com/req/r10263029"
 ],
@@ -925,6 +922,20 @@
 "nvidia.myworkdayjobs.com/req/jr2029332",
 "nvidia.myworkdayjobs.com/req/jr2029794",
 "nvidia.myworkdayjobs.com/req/jr2030447"
+],
+"ats:workday/paloaltonetworks/panwexternalcareers": [
+"paloaltonetworks.myworkdayjobs.com/req/jr-011306",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011311",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011312",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011570",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011589",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011590",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011594",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011595",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011598",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011602",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011603",
+"paloaltonetworks.myworkdayjobs.com/req/jr-011605"
 ],
 "ats:workday/paypal/jobs": [
 "paypal.myworkdayjobs.com/req/r0138581",
