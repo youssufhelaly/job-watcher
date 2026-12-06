@@ -807,14 +807,13 @@
 "ats:workday/asml/asmlext1": [
 "asml.myworkdayjobs.com/req/j-00355369",
 "asml.myworkdayjobs.com/req/j-00355371",
+"asml.myworkdayjobs.com/req/j-00356845",
 "asml.myworkdayjobs.com/req/j-00357388",
-"asml.myworkdayjobs.com/req/j-00357390",
-"asml.myworkdayjobs.com/req/j-00357527",
 "asml.myworkdayjobs.com/req/j-00358146",
+"asml.myworkdayjobs.com/req/j-00358614",
 "asml.myworkdayjobs.com/req/j-00358669",
 "asml.myworkdayjobs.com/req/j-00358901",
-"asml.myworkdayjobs.com/req/j-00359214",
-"asml.myworkdayjobs.com/req/j-00359232"
+"asml.myworkdayjobs.com/req/j-00359627"
 ],
 "ats:workday/autodesk/Ext": [],
 "ats:workday/boeing/EXTERNAL_CAREERS": [
@@ -825,6 +824,10 @@
 "cadence.myworkdayjobs.com/req/r57179"
 ],
 "ats:workday/capitalone/Capital_One": [],
+"ats:workday/cibc/campus": [
+"cibc.myworkdayjobs.com/req/2618322",
+"cibc.myworkdayjobs.com/req/2618669"
+],
 "ats:workday/ciena/Careers": [
 "ciena.myworkdayjobs.com/req/r031692",
 "ciena.myworkdayjobs.com/req/r031695",
@@ -930,6 +933,7 @@
 "paypal.myworkdayjobs.com/req/r0138586",
 "paypal.myworkdayjobs.com/req/r0138587"
 ],
+"ats:workday/rbc/RBCGLOBAL1": [],
 "ats:workday/salesforce/External_Career_Site": [
 "salesforce.myworkdayjobs.com/req/jr340771",
 "salesforce.myworkdayjobs.com/req/jr363252",
