@@ -944,6 +944,7 @@
 "paypal.myworkdayjobs.com/req/r0138586",
 "paypal.myworkdayjobs.com/req/r0138587"
 ],
+"ats:workday/peak6group/CapMan": [],
 "ats:workday/rbc/RBCGLOBAL1": [],
 "ats:workday/salesforce/External_Career_Site": [
 "salesforce.myworkdayjobs.com/req/jr340771",
@@ -962,6 +963,10 @@
 "salesforce.myworkdayjobs.com/req/jr366248",
 "salesforce.myworkdayjobs.com/req/jr366655",
 "salesforce.myworkdayjobs.com/req/jr369852"
+],
+"ats:workday/sonyglobal/sonyglobalcareers": [
+"sonyglobal.myworkdayjobs.com/req/jr-119784",
+"sonyglobal.myworkdayjobs.com/req/jr-119975"
 ],
 "ats:workday/visa/Visa": [
 "visa.myworkdayjobs.com/req/ref091124w",
