@@ -3,3 +3,13 @@ node_modules/
 .wrangler/
 .dev.vars
 .DS_Store
+
+# Local auto-applier personal data, secrets, browser state, and venv
+# (CRITICAL: this repo is public -- never commit these!)
+applier/.env
+applier/profile.yaml
+applier/*.pdf
+applier/state/
+applier/browser_profile/
+applier/.venv/
+

@@ -1686,7 +1686,12 @@ DISCORD_API = "https://discord.com/api/v10"
 # all of that.
 DISCORD_CHANNEL_ID = os.environ.get("DISCORD_CHANNEL_ID")
 POST_AS_BOT = bool(DISCORD_BOT_TOKEN and DISCORD_CHANNEL_ID)
+BUTTON_STYLE_SUCCESS = 3
 BUTTON_STYLE_LINK = 5
+# Attach a green "⚡ Auto-Fill" interactive button next to "Apply" on
+# supported ATS cards (Greenhouse, Ashby, Lever). Handled locally by
+# `python -m applier bot` over the Discord Gateway. Set to 0 to hide.
+ENABLE_AUTOFILL_BUTTON = os.environ.get("ENABLE_AUTOFILL_BUTTON", "1") != "0"
 
 # Nowhere to deliver means the run only prints what it would have sent
 # and persists nothing. Writing state in that mode would mark postings as
@@ -1859,8 +1864,66 @@ def safe_link(row: dict) -> str | None:
     return link
 
 
+_GREENHOUSE_HOSTS = frozenset({
+    "boards.greenhouse.io",
+    "job-boards.greenhouse.io",
+    "boards.eu.greenhouse.io",
+    "job-boards.eu.greenhouse.io",
+})
+_LEVER_HOSTS = frozenset({"jobs.lever.co", "jobs.eu.lever.co"})
+_GREENHOUSE_JOB_PATH_RE = re.compile(r"^/(?:[^/]+/)+jobs/\d+(?:/.*)?$", re.IGNORECASE)
+_UUID_LIKE_RE = re.compile(r"^[0-9a-f]{8,}(?:-[0-9a-f]{4,}){0,4}$", re.IGNORECASE)
+
+
+def detect_autofill_ats(url: str) -> str | None:
+    """Return 'greenhouse', 'ashby', or 'lever' if URL is a supported single-job
+    posting for the local Auto-Fill button, else None.
+    """
+    if not url or not isinstance(url, str):
+        return None
+    try:
+        parsed = urlparse(url.strip())
+    except ValueError:
+        return None
+    if parsed.scheme not in ("http", "https"):
+        return None
+    host = (parsed.hostname or "").lower()
+    path = parsed.path or ""
+    query = parse_qs(parsed.query)
+
+    # Greenhouse: direct boards/job-boards URL or custom career site with ?gh_jid=<digits>
+    gh_jid = (query.get("gh_jid") or [""])[0].strip()
+    if host in _GREENHOUSE_HOSTS:
+        if _GREENHOUSE_JOB_PATH_RE.match(path):
+            return "greenhouse"
+        if path.rstrip("/").lower().endswith("/embed/job_app") and (query.get("token") or [""])[0].strip().isdigit():
+            return "greenhouse"
+        if gh_jid.isdigit():
+            return "greenhouse"
+        return None
+    if gh_jid.isdigit():
+        return "greenhouse"
+
+    # Ashby: jobs.ashbyhq.com/<company-slug>/<job-uuid>[/application]
+    if host == "jobs.ashbyhq.com":
+        parts = [p for p in path.split("/") if p]
+        if len(parts) >= 2 and parts[0].lower() != "embed" and _UUID_LIKE_RE.match(parts[1]):
+            return "ashby"
+        return None
+
+    # Lever: jobs.lever.co/<company-slug>/<posting-uuid>[/apply]
+    if host in _LEVER_HOSTS:
+        parts = [p for p in path.split("/") if p]
+        if len(parts) >= 2 and _UUID_LIKE_RE.match(parts[1]):
+            return "lever"
+        return None
+
+    return None
+
+
 def build_apply_button(row: dict) -> list | None:
-    """An action row holding one link button, or None if there's no link.
+    """An action row holding the Apply link button — plus a green 'Auto-Fill'
+    button when the posting is on a supported ATS (Greenhouse, Ashby, Lever).
 
     Some rows carry no application link at all, or one Discord would
     reject -- both just get a card with no button rather than a failed
@@ -1869,14 +1932,25 @@ def build_apply_button(row: dict) -> list | None:
     link = safe_link(row)
     if not link:
         return None
+    buttons = [{
+        "type": 2,                       # button
+        "style": BUTTON_STYLE_LINK,
+        "label": "Apply",
+        "url": link,
+    }]
+    if ENABLE_AUTOFILL_BUTTON:
+        ats = detect_autofill_ats(link)
+        if ats:
+            buttons.append({
+                "type": 2,               # button
+                "style": BUTTON_STYLE_SUCCESS,
+                "label": "Auto-Fill",
+                "emoji": {"name": "\u26a1"},
+                "custom_id": f"autofill:{ats}",
+            })
     return [{
         "type": 1,                       # action row
-        "components": [{
-            "type": 2,                   # button
-            "style": BUTTON_STYLE_LINK,
-            "label": "Apply",
-            "url": link,
-        }],
+        "components": buttons,
     }]
 
 

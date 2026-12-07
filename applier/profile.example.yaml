@@ -1,0 +1,87 @@
+# Copy to applier/profile.yaml (gitignored -- NEVER commit!)
+# Used by the local Auto-Fill engine to populate Greenhouse, Ashby, and Lever forms.
+# Leave any field blank or null if you prefer to fill it manually during review.
+
+personal:
+  first_name: Jane
+  last_name: Doe
+  preferred_name: Jane
+  email: jane@example.com
+  phone: "+1-555-000-0000"
+  pronouns: ""
+
+location:
+  city: Ottawa
+  state_or_province: Ontario
+  postal_code: ""
+  country: Canada
+  full_location: "Ottawa, Ontario, Canada"
+  willing_to_relocate: true
+
+links:
+  linkedin: "https://linkedin.com/in/your-profile"
+  github: "https://github.com/your-username"
+  website: "https://example.com"
+  portfolio: "https://example.com"
+
+# Path to your resume PDF (relative to applier/ or absolute path)
+resume_pdf: "../../outreach/Resume.pdf"
+
+education:
+  school: "University of Ottawa"
+  degree: "Bachelor of Applied Science"
+  major: "Software Engineering"
+  gpa: "3.95"
+  gpa_scale: "4.0"
+  start_month: "September"
+  start_year: "2023"
+  graduation_month: "December"
+  graduation_year: "2027"
+  currently_enrolled: true
+  coop_program: true
+  class_standing: "Junior"
+
+experience:
+  current_company: "Example Corp"
+  current_title: "Software Engineering Intern"
+  years_experience: "1"
+  # Used to accurately answer "Have you previously worked at <Company>?"
+  past_companies:
+    - "Example Corp"
+
+availability:
+  target_term: "Summer 2027"
+  earliest_start_date: "2027-05-01"
+  available_duration: "12-16 weeks (4 months)"
+
+# Country-aware work authorization.
+# Set each boolean to true or false, or leave null to ALWAYS pause for manual selection.
+# Auto-Fill NEVER guesses when a value is null or the job's country is ambiguous.
+work_authorization:
+  canada:
+    authorized_to_work: null      # e.g. true
+    require_sponsorship: null     # e.g. false
+  usa:
+    authorized_to_work: null      # e.g. false (or true if US citizen/GC/work-authorized)
+    require_sponsorship: null     # e.g. true (e.g. J-1 / TN sponsorship needed)
+
+defaults:
+  how_did_you_hear: "Job Board"
+  over_18: true
+  # Checkboxes asking you to acknowledge privacy policy / application consent
+  accept_privacy_consent: true
+
+# Voluntary EEO / Self-Identification defaults.
+# Defaults safely opt out ("Decline to self-identify"). Customize if desired.
+eeo:
+  gender: "Decline to self-identify"
+  hispanic_latino: "Decline to self-identify"
+  race: "Decline to self-identify"
+  veteran: "I don't wish to answer"
+  disability: "I do not want to answer"
+
+# Optional keyword overrides for recurring custom questions.
+# Key is a case-insensitive substring matched against the question label.
+custom_answers: {}
+  # "security clearance": "No"
+  # "favorite programming language": "Python, Go, and Java"
