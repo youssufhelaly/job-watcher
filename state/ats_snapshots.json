@@ -233,7 +233,7 @@
 ],
 "ats:eightfold/qualcomm.com": [
 "careers.qualcomm.com/careers/job/446720737089",
-"careers.qualcomm.com/careers/job/446720740649",
+"careers.qualcomm.com/careers/job/446720740525",
 "careers.qualcomm.com/careers/job/446721246663",
 "careers.qualcomm.com/careers/job/446721862429",
 "careers.qualcomm.com/careers/job/446721862430",
@@ -619,10 +619,7 @@
 "greenhouse.io/jobs/8171699",
 "greenhouse.io/jobs/8171703"
 ],
-"ats:greenhouse/sigmacomputing": [
-"greenhouse.io/jobs/7850795003",
-"greenhouse.io/jobs/8001295003"
-],
+"ats:greenhouse/sigmacomputing": [],
 "ats:greenhouse/spacex": [
 "greenhouse.io/jobs/8616338002",
 "greenhouse.io/jobs/8621740002",
@@ -740,7 +737,9 @@
 "ats:oracle/eeho.fa.us2.oraclecloud.com/jobsexternal": [],
 "ats:oracle/egug.fa.us2.oraclecloud.com/CX_1": [],
 "ats:oracle/eofe.fa.us2.oraclecloud.com/CX_1001": [],
-"ats:oracle/iawmqy.fa.ocs.oraclecloud.com/careers": [],
+"ats:oracle/iawmqy.fa.ocs.oraclecloud.com/careers": [
+"iawmqy.fa.ocs.oraclecloud.com/job/298994"
+],
 "ats:oracle/jpmc.fa.oraclecloud.com/CX_1001": [],
 "ats:smartrecruiters/aristanetworks": [
 "jobs.smartrecruiters.com/aristanetworks/744000151659973",
@@ -838,10 +837,10 @@
 ],
 "ats:workday/cisco/cisco_careers": [
 "cisco.myworkdayjobs.com/req/2024111",
+"cisco.myworkdayjobs.com/req/2024552",
 "cisco.myworkdayjobs.com/req/2024641",
 "cisco.myworkdayjobs.com/req/2024756",
 "cisco.myworkdayjobs.com/req/2024757",
-"cisco.myworkdayjobs.com/req/2024816",
 "cisco.myworkdayjobs.com/req/2025180",
 "cisco.myworkdayjobs.com/req/2025375",
 "cisco.myworkdayjobs.com/req/2031436"
@@ -891,7 +890,8 @@
 "hp.myworkdayjobs.com/req/3167906",
 "hp.myworkdayjobs.com/req/3168142",
 "hp.myworkdayjobs.com/req/3171404",
-"hp.myworkdayjobs.com/req/uni4756"
+"hp.myworkdayjobs.com/req/uni4756",
+"hp.myworkdayjobs.com/req/uni4775"
 ],
 "ats:workday/intel/External": [
 "intel.myworkdayjobs.com/req/jr0286938",
