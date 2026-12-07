@@ -226,6 +226,7 @@
 "apply.careers.microsoft.com/careers/job/1970393557113294",
 "apply.careers.microsoft.com/careers/job/1970393557114581",
 "apply.careers.microsoft.com/careers/job/1970393557114605",
+"apply.careers.microsoft.com/careers/job/1970393557114913",
 "apply.careers.microsoft.com/careers/job/1970393557115280"
 ],
 "ats:eightfold/morganstanley.com": [],
@@ -899,7 +900,6 @@
 ],
 "ats:workday/intel/External": [
 "intel.myworkdayjobs.com/req/jr0286938",
-"intel.myworkdayjobs.com/req/jr0287517",
 "intel.myworkdayjobs.com/req/jr0287640"
 ],
 "ats:workday/marvell/MarvellCareers": [
@@ -937,13 +937,7 @@
 "paloaltonetworks.myworkdayjobs.com/req/jr-011603",
 "paloaltonetworks.myworkdayjobs.com/req/jr-011605"
 ],
-"ats:workday/paypal/jobs": [
-"paypal.myworkdayjobs.com/req/r0138581",
-"paypal.myworkdayjobs.com/req/r0138582",
-"paypal.myworkdayjobs.com/req/r0138583",
-"paypal.myworkdayjobs.com/req/r0138586",
-"paypal.myworkdayjobs.com/req/r0138587"
-],
+"ats:workday/paypal/jobs": [],
 "ats:workday/peak6group/CapMan": [],
 "ats:workday/rbc/RBCGLOBAL1": [],
 "ats:workday/salesforce/External_Career_Site": [
