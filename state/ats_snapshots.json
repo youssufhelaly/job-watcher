@@ -39,9 +39,7 @@
 "amazon.jobs/jobs/3145033"
 ],
 "ats:ashby/1password": [],
-"ats:ashby/abridge": [
-"jobs.ashbyhq.com/abridge/aab11857-7ed3-4fc5-aab3-35256601117e"
-],
+"ats:ashby/abridge": [],
 "ats:ashby/anyscale": [],
 "ats:ashby/applied": [
 "jobs.ashbyhq.com/applied/5bb0567a-8d07-4cc4-be7c-c06b31361883",
@@ -206,7 +204,6 @@
 "eaton.eightfold.ai/careers/job/687240043647",
 "eaton.eightfold.ai/careers/job/687240043983",
 "eaton.eightfold.ai/careers/job/687240044729",
-"eaton.eightfold.ai/careers/job/687240045136",
 "eaton.eightfold.ai/careers/job/687240227064"
 ],
 "ats:eightfold/ericsson.com": [
@@ -235,7 +232,7 @@
 ],
 "ats:eightfold/qualcomm.com": [
 "careers.qualcomm.com/careers/job/446720737089",
-"careers.qualcomm.com/careers/job/446720740529",
+"careers.qualcomm.com/careers/job/446720740649",
 "careers.qualcomm.com/careers/job/446721246663",
 "careers.qualcomm.com/careers/job/446721862429",
 "careers.qualcomm.com/careers/job/446721862430",
@@ -758,14 +755,7 @@
 ],
 "ats:smartrecruiters/intuitive": [
 "jobs.smartrecruiters.com/intuitive/744000162406479",
-"jobs.smartrecruiters.com/intuitive/744000164381059",
-"jobs.smartrecruiters.com/intuitive/744000164650119",
-"jobs.smartrecruiters.com/intuitive/744000164668000",
-"jobs.smartrecruiters.com/intuitive/744000164668224",
-"jobs.smartrecruiters.com/intuitive/744000164668489",
-"jobs.smartrecruiters.com/intuitive/744000164668609",
-"jobs.smartrecruiters.com/intuitive/744000164668929",
-"jobs.smartrecruiters.com/intuitive/744000164669499"
+"jobs.smartrecruiters.com/intuitive/744000164381059"
 ],
 "ats:smartrecruiters/llnl": [
 "jobs.smartrecruiters.com/llnl/3743990014981596",
