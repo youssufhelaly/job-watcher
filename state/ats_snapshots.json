@@ -784,14 +784,13 @@
 ],
 "ats:workday/analogdevices/External": [
 "analogdevices.myworkdayjobs.com/req/r267465",
-"analogdevices.myworkdayjobs.com/req/r268078",
 "analogdevices.myworkdayjobs.com/req/r268555",
 "analogdevices.myworkdayjobs.com/req/r269543",
-"analogdevices.myworkdayjobs.com/req/r269550",
-"analogdevices.myworkdayjobs.com/req/r269551",
 "analogdevices.myworkdayjobs.com/req/r269552",
 "analogdevices.myworkdayjobs.com/req/r269554",
-"analogdevices.myworkdayjobs.com/req/r269555"
+"analogdevices.myworkdayjobs.com/req/r269555",
+"analogdevices.myworkdayjobs.com/req/r269868",
+"analogdevices.myworkdayjobs.com/req/r269870"
 ],
 "ats:workday/asml/asmlext1": [
 "asml.myworkdayjobs.com/req/j-00355817",
@@ -833,7 +832,6 @@
 "ciena.myworkdayjobs.com/req/r032186"
 ],
 "ats:workday/cisco/cisco_careers": [
-"cisco.myworkdayjobs.com/req/2024111",
 "cisco.myworkdayjobs.com/req/2024552",
 "cisco.myworkdayjobs.com/req/2024641",
 "cisco.myworkdayjobs.com/req/2024756",
@@ -896,13 +894,15 @@
 ],
 "ats:workday/marvell/MarvellCareers": [
 "marvell.myworkdayjobs.com/req/2603865",
+"marvell.myworkdayjobs.com/req/2604006",
 "marvell.myworkdayjobs.com/req/2604465",
 "marvell.myworkdayjobs.com/req/2604571",
-"marvell.myworkdayjobs.com/req/2604621",
-"marvell.myworkdayjobs.com/req/2605267"
+"marvell.myworkdayjobs.com/req/2604621"
 ],
 "ats:workday/mastercard/Campus": [],
-"ats:workday/micron/External": [],
+"ats:workday/micron/External": [
+"micron.myworkdayjobs.com/req/jr115941"
+],
 "ats:workday/ngc/northrop_grumman_external_site": [
 "ngc.myworkdayjobs.com/req/r10263029"
 ],
