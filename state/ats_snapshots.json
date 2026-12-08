@@ -204,7 +204,6 @@
 ],
 "ats:eightfold/ericsson.com": [
 "jobs.ericsson.com/careers/job/563121776668598",
-"jobs.ericsson.com/careers/job/563121777173171",
 "jobs.ericsson.com/careers/job/563121777173175",
 "jobs.ericsson.com/careers/job/563121777370331",
 "jobs.ericsson.com/careers/job/563121777394821",
@@ -466,7 +465,9 @@
 "greenhouse.io/jobs/8817930002",
 "greenhouse.io/jobs/8862215002"
 ],
-"ats:greenhouse/mercury": [],
+"ats:greenhouse/mercury": [
+"greenhouse.io/jobs/6284031004"
+],
 "ats:greenhouse/mongodb": [
 "greenhouse.io/jobs/8209134",
 "greenhouse.io/jobs/8462940"
