@@ -53,6 +53,12 @@ class FillReport:
         return [f for f in self.fields if f.status == "review"]
 
     def add_filled(self, label: str, reason: str = "") -> None:
+        low = label.strip().lower()
+        # Clear any stale review entry if a later pass successfully filled the same field
+        self.fields = [
+            f for f in self.fields
+            if not (f.status == "review" and f.label.strip().lower() == low)
+        ]
         self.fields.append(FieldResult(label=label, status="filled", reason=reason))
 
     def add_review(self, label: str, reason: str, review_id: str = "") -> None:

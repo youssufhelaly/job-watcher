@@ -207,6 +207,16 @@ class TestQuestionMatcher(unittest.TestCase):
         d_mkt = decide_answer("I consent to receive marketing emails and SMS updates", self.profile, self.us_job, field_type="checkbox", required=False)
         self.assertIsNone(d_mkt.value)
 
+        d_notice = decide_answer("Applicant Privacy Notice", self.profile, self.us_job, field_type="combobox", required=True)
+        self.assertEqual(d_notice.value, "I acknowledge")
+        self.assertEqual(
+            match_best_option(str(d_notice.value), ["Select...", "I acknowledge receipt of the Applicant Privacy Notice"]),
+            "I acknowledge receipt of the Applicant Privacy Notice",
+        )
+
+        d_know = decide_answer("Do you know anyone who works at Smartsheet?", self.profile, self.us_job, field_type="text", required=True)
+        self.assertEqual(d_know.value, "No")
+
     def test_option_matching(self):
         self.assertEqual(
             match_best_option("Decline to self-identify", ["Male", "Female", "I don't wish to answer"]),

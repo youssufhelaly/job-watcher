@@ -279,6 +279,12 @@ def decide_answer(
         if field_type in ("radio", "boolean", "select", "combobox") and re.search(r"\b(were\s+you|have\s+you\s+been|did\s+someone)\b", low):
             return AnswerDecision(value="No", kind="referred_bool")
         return AnswerDecision(value=None, needs_review=required, reason="Referral name (leave blank if none)", kind="referral")
+    if re.search(
+        r"(do\s+you\s+know\s+anyone\s+who\s+works|know\s+anyone\s+(currently\s+)?(working|employed)|"
+        r"relatives?\s+(currently\s+)?(working|employed)|family\s+members?\s+(working|employed))",
+        low,
+    ):
+        return AnswerDecision(value="No", reason="Default: No (override in custom_answers if you know someone)", kind="know_anyone")
 
     # 10. Current Employment / Experience
     if re.search(
@@ -323,6 +329,16 @@ def decide_answer(
     if re.search(r"\b(at\s+least\s+18|18\s+years|over\s+18|legal\s+age)\b", low):
         if profile.over_18 is not None:
             return AnswerDecision(value=_bool_str(profile.over_18), kind="over_18")
+    if re.search(
+        r"\b(privacy\s+(notice|policy)|applicant\s+privacy|candidate\s+privacy|"
+        r"acknowledge\s+receipt|data\s+protection|candidate\s+notice)\b",
+        low,
+    ) and not re.search(r"\b(sms|text\s+message|marketing|newsletter|promotional)\b", low):
+        if profile.accept_privacy_consent:
+            if field_type == "checkbox":
+                return AnswerDecision(value=True, reason="Privacy/application consent", kind="consent")
+            if field_type in ("combobox", "select", "radio", "boolean"):
+                return AnswerDecision(value="I acknowledge", reason="Privacy notice acknowledgment", kind="consent")
     if field_type == "checkbox" and re.search(
         r"\b(privacy|consent|acknowledge|terms|gdpr|certify|agree|confirm|data\s+protection|candidate\s+notice)\b",
         low,
@@ -379,6 +395,13 @@ def match_best_option(desired: str, options: list[str]) -> str | None:
             if any(tok in ol for tok in _DECLINE_TOKENS):
                 return opt
 
+    # 3b. Privacy / acknowledgment consent options
+    if desired_low in ("i acknowledge", "acknowledge", "i agree", "accept"):
+        for pat in ("acknowledge", "i agree", "agree", "accept", "confirm", "understand", "yes"):
+            for opt in valid:
+                if pat in opt.lower():
+                    return opt
+
     # 4. Strict Yes / No matching
     if desired_low in ("yes", "true"):
         for opt in valid:
@@ -406,7 +429,13 @@ def match_best_option(desired: str, options: list[str]) -> str | None:
 
     # 6. Major / Discipline synonyms
     if "software engineering" in desired_low:
-        for pat in ("software engineering", "computer and software", "computer science", "computer engineering"):
+        for pat in (
+            "software engineering",
+            "computer and software",
+            "computer science",
+            "computer engineering",
+            "engineering",
+        ):
             for opt in valid:
                 if pat in opt.lower():
                     return opt

@@ -248,7 +248,7 @@ class GreenhouseFiller(BaseFiller):
         edu_comboboxes = [
             ("#school--0", "School", profile.school, True),
             ("#degree--0", "Degree", profile.degree, False),
-            ("#discipline--0", "Discipline", profile.major, True),
+            ("#discipline--0", "Discipline", profile.major, False),
             ("#start-month--0", "Start Month", profile.start_month, False),
             ("#end-month--0", "End Month", profile.graduation_month, False),
         ]
@@ -260,6 +260,8 @@ class GreenhouseFiller(BaseFiller):
                 if await loc.count() == 0 or not await loc.is_visible():
                     continue
                 ok = await self.fill_react_select(scope, loc, val, type_to_search=searchable)
+                if not ok and sel == "#discipline--0" and "software engineering" in val.lower():
+                    ok = await self.fill_react_select(scope, loc, "Computer Science", type_to_search=True)
                 if ok:
                     report.add_filled(label)
             except Exception:
@@ -309,9 +311,14 @@ class GreenhouseFiller(BaseFiller):
                 el_id = (await el.get_attribute("id") or "").strip()
                 if el_id in handled_ids:
                     continue
-                # Skip internal React-Select search inputs
+                # Skip internal React-Select search/dummy inputs inside a select wrapper
                 cls = (await el.get_attribute("class") or "").lower()
                 if "select__input" in cls:
+                    continue
+                in_select_shell = await el.evaluate(
+                    "e => Boolean(e.closest('.select__control, .select-shell, [class*=\"select__control\"]'))"
+                )
+                if in_select_shell:
                     continue
 
                 cur_val = (await el.input_value() or "").strip()
