@@ -51,6 +51,7 @@ from ats_sources import (
     ats_source_id,
     filter_watchlist_lane,
     is_rate_limit_error,
+    is_software_intern_role,
     load_watchlist,
     poll_ats_watchlist,
 )
@@ -261,6 +262,12 @@ ALLOWED_REGIONS = None if _allowed.strip().lower() == "all" else {
 # "A" or "S" to tighten further, or "all" to disable company filtering.
 MIN_COMPANY_TIER = get_min_company_tier()
 
+# Keep all alerts focused on software-related roles (SWE, AI/ML, Data Eng/
+# Science, Security, Cloud/Infra, Firmware/Embedded, Quant Dev, SDET) across
+# both GitHub lists and direct ATS boards. Set SOFTWARE_ONLY=0 to restore
+# electrical/hardware/UX/PM roles.
+SOFTWARE_ONLY = os.environ.get("SOFTWARE_ONLY", "1") != "0"
+
 
 def company_tier_for_row(row: dict) -> CompanyTierResult:
     """Resolve the company's prestige tier (S / A / B / E / None)."""
@@ -295,6 +302,9 @@ def keep_row(row: dict, mode: str, label: str = "") -> bool:
     if MIN_COMPANY_TIER != "ALL" and not company_meets_bar(
         company, pay_text=pay_text, min_tier=MIN_COMPANY_TIER
     ):
+        return False
+
+    if SOFTWARE_ONLY and not is_software_intern_role(role):
         return False
 
     if mode == "all":

@@ -537,6 +537,7 @@ class TestWatcherCanonicalizationAndRoleFilter(unittest.TestCase):
 
     def test_ats_tech_intern_role_filter_drops_non_swe_industrial_roles(self):
         should_drop = [
+            # Mechanical / industrial / hardware / electrical / silicon
             "Internship - Mechanical Engineer",
             "Internship - Process Engineer",
             "Internship - Factory Quality Engineer",
@@ -553,6 +554,34 @@ class TestWatcherCanonicalizationAndRoleFilter(unittest.TestCase):
             "OEM Solutions Sales Engineering Undergraduate Intern",
             "Design Assurance Engineer Intern",
             "Universal Creative, Placemaking Design Internship – Summer 2027",
+            "Hardware Engineer II (Co-op) - United States",
+            "PCB Design Co-Op (Jan-June)",
+            "Electrical Engineer Intern",
+            "Internship: Electrical Assembler (4 to 8-Month) - Milton, ON",
+            "Silicon Technology Research and Development Hardware Engineering Intern 2027",
+            "Research Intern 2027 - Superconducting Circuit Design for Quantum Computing",
+            "SI/PI Intern",
+            "Audio Electronic Design Engineer Intern",
+            "Compute Electrical Engineer Co-op",
+            # UX / Design / PM / TPM / Support / Business / IT Admin
+            "Product Design INTERN",
+            "UX Research INTERN",
+            "Product Management Intern - AI Experiences Team",
+            "Internship, Software Firmware Technical Program Manager (Winter/Spring 2027)",
+            "Business Analyst Intern, BS - Summer 2027",
+            "Marketing Data Analytics and Automation - Marketing Intern 2027",
+            "Product Support Engineer Intern - Service Engineering",
+            "Intern, IT Salesforce Engineering, Summer 2027",
+            "Robotics - System Admin Engineer Intern 2027",
+            "Test Engineering Intern",
+            "Internship – Production Data Analyst",
+            "Data Collection Engineer Intern",
+            "AI Program Intern",
+            "AI Analyst / AI Automation Specialist Intern",
+            "2027 - AI and People Transformation Intern, NYC",
+            "AI Governance & Policy Intern",
+            "Summer Intern - AI for Drug Discovery",
+            "Data Analyst Intern - LIVE",
         ]
         for title in should_drop:
             with self.subTest(drop=title):
@@ -560,25 +589,55 @@ class TestWatcherCanonicalizationAndRoleFilter(unittest.TestCase):
 
         should_keep = [
             "Software Engineer Intern",
+            "Software Engineer Intern, AI Enablement (USA)",
+            "Software Engineering Intern - UI/UX",
+            "Backend Software Engineer Intern - Digital Content Center",
+            "ML Ops & Automation Intern",
+            "Embedded SW Engineering Intern",
+            "Research Scientist Intern - AI Alignment",
+            "Systems Research Engineer Intern - GPU Programming",
+            "Security Research Intern",
+            "Data Pipeline Engineer Intern",
+            "AI Performance Engineer Intern",
             "Internship-Firmware Engineer",
             "Internship/Co-op: Data Engineer",
-            "Internship – Production Data Analyst",
             "Software Quality Assurance Engineer",
             "Software Engineering - Mechanical Engineering internship: automated simulation reporting",
             "Data Science - Supply Chain Management internship",
-            "Hardware Engineer II (Co-op) - United States",
             "AI for Embedded System Intern",
             "GPU Compiler Engineering Intern",
-            "Product Design INTERN",
-            "UX Research INTERN",
-            "PCB Design Co-Op (Jan-June)",
-            "Test Engineering Intern",
-            "Robotics - System Admin Engineer Intern 2027",
             "Software Engineer Intern - Sales Platform",
+            "Agentic AI Engineer Intern - Summer 2027",
+            "Machine Learning Engineer - Internship",
+            "Internship, RL Engineer, Tesla SI (Fall 2026/Winter 2027)",
+            "Large Model Algorithm Researcher Intern",
+            "2027 Summer Intern - AI Acceleration Engineering",
+            "Platform Infrastructure Intern",
+            "AI and GPU Research Undergraduate Intern",
+            "Information Security Engineering Intern, Detection and Response",
+            "Cybersecurity Software Engineer Intern",
+            "Research Intern 2027 – GPU Acceleration for Quantum Computing Applications",
+            "Scalable Firmware Update Systems Intern",
+            "Firmware/Software Engineer Intern",
+            "Reinforcement Learning Engineer Intern",
+            "Perception Engineer Intern",
         ]
         for title in should_keep:
             with self.subTest(keep=title):
                 self.assertTrue(ats_sources.is_tech_intern_role(title))
+
+    def test_check_jobs_keep_row_enforces_software_only(self):
+        non_sw_row = {
+            "cells": ["Tesla", "Audio Electronic Design Engineer Intern", "Palo Alto, CA", "0d"],
+            "link": "https://www.tesla.com/careers/search/job/audio-291000",
+        }
+        self.assertFalse(check_jobs.keep_row(non_sw_row, "all", "SimplifyJobs"))
+
+        sw_row = {
+            "cells": ["Tesla", "Software Engineer Intern, Autopilot (Summer 2027)", "Palo Alto, CA", "0d"],
+            "link": "https://www.tesla.com/careers/search/job/swe-291001",
+        }
+        self.assertTrue(check_jobs.keep_row(sw_row, "all", "SimplifyJobs"))
 
 
 class TestDiscordMessageExtraction(unittest.TestCase):

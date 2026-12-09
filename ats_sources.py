@@ -137,6 +137,173 @@ _GOOGLE_STUDENT_RE = re.compile(
     re.I,
 )
 
+# Default to software-related internships only (SWE, AI/ML, Data Eng/Science,
+# Security, Cloud/Infra/DevOps/SRE, Embedded/Firmware, Compiler/GPU, Quant Dev,
+# SDET). Set SOFTWARE_ONLY=0 to restore broader hardware/EE/UX/PM tech roles.
+SOFTWARE_ONLY = os.environ.get("SOFTWARE_ONLY", "1") != "0"
+
+# Roles whose job function itself is explicitly non-software even when they
+# support a software/AI org ("Software Firmware Technical Program Manager",
+# "Product Management Intern - AI Experiences Team", "UX Researcher").
+_HARD_NON_SOFTWARE_ROLE_RE = re.compile(
+    r"(?<![a-z0-9])("
+    r"technical\s+program\s+manag\w*|program\s+manag\w*|product\s+manag\w*|"
+    r"project\s+manag\w*|scrum\s+master|agile\s+coach|ai\s+program|product\s+owner|"
+    r"ux\s+research\w*|ux\s+design\w*|ui\s+design\w*|product\s+design\w*|"
+    r"visual\s+design\w*|graphic\s+design\w*|brand\s+design\w*|industrial\s+design\w*|"
+    r"interaction\s+design\w*|design\s+studio|photographer|retoucher|"
+    r"recruiter|recruiting|talent\s+acquisition|business\s+analyst|business\s+solutions|"
+    r"business\s+insights|data\s+collection|data\s+annotat\w*|data\s+label\w*|"
+    r"product\s+support|service\s+eng\w*|technical\s+support|customer\s+support|"
+    r"customer\s+success|it\s+salesforce|salesforce\s+admin|system\s+admin\w*|sysadmin|"
+    r"electrical\s+assembler|service\s+technician|manufacturing\s+trainee|"
+    r"data\s+analyst|ai\s+analyst"
+    r")(?![a-z0-9])",
+    re.I,
+)
+
+# Non-software disciplines (hardware/EE/silicon/mechanical/physical/business/ops)
+# that are dropped unless the title ALSO explicitly names a software/AI/data-eng
+# role (e.g. "Software Engineer Intern - Sales Platform", "Firmware/Software Engineer").
+_NON_SOFTWARE_TITLE_RE = re.compile(
+    r"(?<![a-z0-9])("
+    r"hardware|electrical|electronic(?:s)?|circuit|superconducting|silicon|asic|fpga|vlsi|rtl|pcb|"
+    r"rf\s+eng\w*|radio\s+frequency|antenna|wireless\s+connectivity|mixed[\s-]?signal|analog|"
+    r"signal\s+integrity|power\s+integrity|si/pi|si\s+hardware|power\s+electronics|inverter|"
+    r"lv\s+architecture|high[\s-]?voltage|battery|cell\s+eng\w*|semiconductor|wafer|lithography|"
+    r"photonics|optical|laser|acoustic|board\s+design|physical\s+design|chip\s+design|ic\s+design|"
+    r"design\s+verification|dft|cad\s+eng\w*|cae\s+eng\w*|mechanical|mechatronics|thermal|"
+    r"aerodynamics|propulsion|flight\s+sciences|vehicle\s+design|vehicle\s+performance|"
+    r"drive\s+systems|powertrain|chassis|structural\s+eng\w*|materials\s+eng\w*|metallurgy|"
+    r"chemical\s+eng\w*|chemistry|biology|virology|pharmacology|oncology|biomarker|drug\s+discovery|"
+    r"civil\s+eng\w*|environmental\s+eng\w*|manufacturing|industrialization|"
+    r"industrial\s+eng\w*|process\s+eng\w*|metrology|packaging\s+eng\w*|hvac|assembler|"
+    r"technician|machinist|product\s+safety|safety\s+eng\w*|quality\s+eng\w*|factory\s+quality|"
+    r"design\s+assurance|supplier\s+\w+|field\s+service|field\s+applications|applications\s+eng\w*|"
+    r"designer|ui/ux|video\s+editor|content\s+creator|digital\s+content|animation|art\s+intern|"
+    r"creative\s+intern|placemaking|"
+    r"ai\s+(?:transformation|enablement|governance|strategy|policy|communications?|creative|video\s+creator)|"
+    r"data\s+governance|people\s+transformation|"
+    r"tpm|help\s*desk|it\s+support|desktop\s+support|business\s+intelligence|"
+    r"business\s+operations|bizops|revops|revenue\s+operations|proto\s+operations|"
+    r"operations\s+eng\w*|operations\s+intern|marketing|sales|finance|fp&a|financial\s+analyst|"
+    r"accounting|accountant|tax|audit|treasury|legal|counsel|attorney|paralegal|compliance|"
+    r"regulatory|policy|human\s+resources|hr|people\s+ops|people\s+operations|communications|"
+    r"public\s+relations|supply\s+chain|logistics|warehouse|fulfillment|procurement|sourcing|"
+    r"facilities|real\s+estate|clinical|nursing|medical|retail|underwriting|actuarial|"
+    r"investment\s+banking|wealth\s+management|equity\s+research|corporate\s+development|"
+    r"investor\s+relations|go-to-market|gtm|partnerships|alliances|deal\s+desk|event\s+manag\w*|"
+    r"executive\s+assistant|administrative|ehs|health\s+and\s+safety"
+    r")(?![a-z0-9])",
+    re.I,
+)
+
+# Positive software / computing / AI / data-engineering signals required under SOFTWARE_ONLY=1.
+_SOFTWARE_CORE_TITLE_RE = re.compile(
+    r"(?<![a-z0-9])("
+    r"software|swe|sde|sdet|developer|programmer|coding|computer\s+science|cs\s+intern|"
+    r"(?:embedded\s+)?sw\s+(?:eng\w*|dev\w*|validation|test\w*)|"
+    r"step\s+intern|explore\s+intern|"
+    r"backend|back-end|frontend|front-end|full[\s-]?stack|web\s+dev\w*|web\s+eng\w*|"
+    r"mobile\s+(?:eng\w*|dev\w*|app)|ios\s+(?:eng\w*|dev\w*)|android\s+(?:eng\w*|dev\w*)|"
+    r"application\s+dev\w*|"
+    r"cloud\s+(?:eng\w*|dev\w*|software|infra\w*|security|architect\w*|platform|computing|network\s+eng\w*|services)|"
+    r"infrastructure\s+(?:eng\w*|software|dev\w*|intern)|platform\s+(?:eng\w*|infra\w*)|"
+    r"architecture\s+platform|cdn\s+platform|"
+    r"devops|sre|site\s+reliability|distributed\s+systems|operating\s+systems|systems\s+software|"
+    r"systems\s+research\s+eng\w*|software\s+systems|compiler|kernel|"
+    r"database\s+(?:eng\w*|dev\w*|internals|systems)|ai-native\s+databases?|"
+    r"data\s+engin\w*|data\s+scien\w*|analytics\s+eng\w*|"
+    r"data\s+(?:pipeline|platforms?|lake|warehouse|infra\w*)\s+(?:eng\w*|intern|infra\w*)|"
+    r"machine\s+learning|deep\s+learning|ml\s*ops|"
+    r"ml\s+(?:eng\w*|research\w*|scien\w*|intern|infra\w*|platform|systems|inference|performance|compiler)|"
+    r"rl\s+eng\w*|"
+    r"ai\s+(?:eng\w*|research\w*|scien\w*|platform|infra\w*|agent\w*|model\w*|systems?|software|tooling|"
+    r"dev\w*|accelerat\w*|compute|inference|performance|alignment|safety|post-training|"
+    r"foundation\s+model\w*|security|labs|storage|networking|serving)|"
+    r"(?:applied|agentic|generative|open\s+source|frontier)\s+ai\b|"
+    r"ai/ml|ml/ai|genai|llm|large\s+model|foundation\s+models?|world\s+models?|"
+    r"neural\s+(?:graphics|representations?)|multimodal\s+(?:robot\s+learning|agentic)|"
+    r"nlp|natural\s+language|computer\s+vision|reinforcement\s+learning|applied\s+scien\w*|"
+    r"cybersecurity|cyber\s+security|infosec|appsec|secops|"
+    r"security\s+(?:eng\w*|research\w*|platforms?)|"
+    r"cyber\s+(?:eng\w*|operations\s+eng\w*|systems\s+eng\w*|effects\s+eng\w*|research\w*)|"
+    r"(?:defensive|offensive)\s+cyber|reverse\s+eng\w*|"
+    r"information\s+security|application\s+security|product\s+security|"
+    r"cryptography|offensive\s+security|penetration\s+test\w*|red\s+team|"
+    r"firmware|embedded\s+(?:software|systems?|eng\w*|linux|dev\w*)|rtos|"
+    r"gpu\s+(?:software|compiler|accelerat\w*|compute|eng\w*|kernel|driver|research\w*|programming)|cuda|"
+    r"graphics\s+(?:software|eng\w*|programming)|game\s+(?:dev\w*|eng\w*|programmer)|"
+    r"simulation\s+(?:software|eng\w*)|autonomy\s+(?:software|eng\w*)|robotics\s+software|"
+    r"perception\s+(?:eng\w*|software|intern)|sensor\s+fusion|slam|motion\s+planning|path\s+planning|"
+    r"quant(?:itative)?\s+(?:dev\w*|eng\w*|research\w*|trad\w*)|algorithm\w*\s+(?:eng\w*|dev\w*|research\w*|intern)|"
+    r"blockchain|smart\s+contract|protocol\s+eng\w*|network(?:ing)?\s+software|"
+    r"solutions\s+architect|forward\s+deployed|developer\s+productivity|developer\s+tools|"
+    r"developer\s+experience|devex|software\s+tooling|release\s+eng\w*|build\s+eng\w*|"
+    r"qa\s+automation|test\s+automation|software\s+qa|software\s+quality|software\s+test\w*|"
+    r"automation\s+eng\w*|quantum\s+software"
+    r")(?![a-z0-9])",
+    re.I,
+)
+
+# Narrow software rescue when a title also mentions a non-software domain
+# (e.g. "Software Engineer Intern - Sales Platform", "Data Science - Supply Chain").
+_SOFTWARE_RESCUE_TITLE_RE = re.compile(
+    r"(?<![a-z0-9])("
+    r"software|swe|sde|sdet|developer|programmer|backend|back-end|frontend|front-end|"
+    r"full[\s-]?stack|devops|sre|site\s+reliability|machine\s+learning|deep\s+learning|"
+    r"ml\s+eng\w*|rl\s+eng\w*|ai\s+eng\w*|ai/ml|genai|llm|nlp|computer\s+vision|"
+    r"reinforcement\s+learning|data\s+scien\w*|data\s+engin\w*|compiler|kernel|"
+    r"distributed\s+systems|firmware|embedded\s+software|software\s+qa|software\s+quality|"
+    r"software\s+test\w*|appsec|cybersecurity\s+software|cloud\s+software|gpu\s+accelerat\w*|cuda"
+    r")(?![a-z0-9])",
+    re.I,
+)
+
+# Strictly software-specific department names used ONLY for bare generic titles
+# like "Summer 2027 Intern" (never bare "Engineering", which includes mechanical/EE).
+_SOFTWARE_DEPT_RE = re.compile(
+    r"(?<![a-z0-9])("
+    r"software|software\s+engineering|computer\s+science|ai|ml|machine\s+learning|"
+    r"data\s+engineering|data\s+science|developer|devops|cloud|infrastructure|security"
+    r")(?![a-z0-9])",
+    re.I,
+)
+_GENERIC_INTERN_TITLE_RE = re.compile(
+    r"^\s*(?:(?:summer|fall|winter|spring|20\d\d)\s+)*(?:undergrad(?:uate)?\s+)?"
+    r"(?:intern(?:ship)?|co-?op)(?:\s*(?:[-–—|,(]\s*)?(?:summer|fall|winter|spring|20\d\d|\d{4}|us|usa|canada|remote|\)))*\s*$",
+    re.I,
+)
+
+
+def is_software_intern_role(title: str, department: str = "") -> bool:
+    """True when a posting is a software/AI/ML/data-eng/security/firmware role.
+
+    Drops electrical/hardware/silicon/PCB/mechanical/industrial roles, UX/UI &
+    product design, PM/TPM/program management, IT admin/support, and business/
+    marketing/operations tracks.
+    """
+    t = (title or "").strip()
+    d = (department or "").strip()
+    if not t:
+        return False
+
+    if _HARD_NON_SOFTWARE_ROLE_RE.search(t):
+        return False
+
+    if _NON_SOFTWARE_TITLE_RE.search(t):
+        return bool(_SOFTWARE_RESCUE_TITLE_RE.search(t))
+
+    if _SOFTWARE_CORE_TITLE_RE.search(t):
+        return True
+
+    # Bare generic title like "Summer 2027 Intern": accept only if the ATS
+    # department explicitly names a software/AI/data org.
+    if d and _GENERIC_INTERN_TITLE_RE.match(t) and _SOFTWARE_DEPT_RE.search(d) and not _NON_TECH_DEPT_RE.search(d):
+        return True
+    return False
+
+
 # Strong tech role nouns in a job title that survive even when the team
 # name mentions a business area ("Software Engineer Intern - Sales Platform",
 # "Data Scientist Intern - Marketing Analytics").
@@ -394,13 +561,16 @@ def ats_display_label(entry: dict[str, Any]) -> str:
 
 
 def is_tech_intern_role(title: str, department: str = "") -> bool:
-    """True when an ATS intern/co-op posting looks like a tech/quant/AI/eng/PM role.
+    """True when an ATS intern/co-op posting passes the active role filter.
 
-    Direct ATS boards contain every department in a company (Legal, HR,
-    Accounting, Sales, Marketing, Warehouse Area Manager, etc.). Keep
-    engineering, AI/ML, data, quant/trading, hardware, security, robotics,
-    and technical product/design internships while dropping non-tech tracks.
+    With SOFTWARE_ONLY=1 (default), restricts to software-related internships
+    (SWE, AI/ML, Data Eng/Science, Security, Cloud/Infra/DevOps/SRE, Embedded/
+    Firmware, Compiler/GPU, Quant Dev, SDET). Set SOFTWARE_ONLY=0 to allow
+    broader hardware/EE/UX/PM technical internships.
     """
+    if SOFTWARE_ONLY:
+        return is_software_intern_role(title, department)
+
     t = (title or "").strip()
     d = (department or "").strip()
     if not t:

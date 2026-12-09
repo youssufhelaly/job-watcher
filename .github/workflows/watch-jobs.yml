@@ -63,6 +63,7 @@ jobs:
           # again (tagged rather than dropped). See "What gets dropped".
           EXCLUDE_GRAD_LEVEL: "1"
           EXCLUDE_NEW_GRAD: "1"
+          SOFTWARE_ONLY: "1"
           ALLOWED_REGIONS: "USA,Canada"
           # Only post jobs strictly less than 2 days old (0d / 1d).
           MAX_AGE_DAYS: "2"
