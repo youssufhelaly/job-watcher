@@ -1914,10 +1914,25 @@ def _fetch_shopify(session: requests.Session, entry: dict[str, Any],
 
 
 _TESLA_STATE_URL = "https://www.tesla.com/cua-api/apps/careers/state"
+# Akamai Bot Manager on tesla.com enforces a hard Chrome major-version cutoff
+# (>= 143 -> HTTP 200; <= 142 -> HTTP 403). curl_cffi's `impersonate="chrome"`
+# supplies Chrome's BoringSSL TLS + HTTP/2 fingerprint, while explicit
+# Chrome/145+ UA & Sec-Ch-Ua headers clear the version check.
+_TESLA_CHROME_MAJOR = "145"
 _TESLA_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        f"AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{_TESLA_CHROME_MAJOR}.0.0.0 Safari/537.36"
+    ),
     "Accept": "application/json, text/plain, */*",
     "Accept-Language": "en-US,en;q=0.9",
     "Referer": "https://www.tesla.com/careers/search/",
+    "Sec-Ch-Ua": (
+        f'"Chromium";v="{_TESLA_CHROME_MAJOR}", "Not.A/Brand";v="24", '
+        f'"Google Chrome";v="{_TESLA_CHROME_MAJOR}"'
+    ),
+    "Sec-Ch-Ua-Mobile": "?0",
+    "Sec-Ch-Ua-Platform": '"macOS"',
     "Sec-Fetch-Dest": "empty",
     "Sec-Fetch-Mode": "cors",
     "Sec-Fetch-Site": "same-origin",
@@ -1945,6 +1960,7 @@ def _tesla_get_json(url: str) -> dict[str, Any]:
             resp = cffi_requests.get(
                 url,
                 impersonate="chrome",
+                default_headers=False,
                 headers=_TESLA_HEADERS,
                 timeout=ATS_TIMEOUT,
             )
