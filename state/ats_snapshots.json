@@ -197,9 +197,8 @@
 "ats:avature/synopsys.avature.net": [
 "synopsys.avature.net/careers/jobdetail/19227",
 "synopsys.avature.net/careers/jobdetail/19750",
-"synopsys.avature.net/careers/jobdetail/19905",
 "synopsys.avature.net/careers/jobdetail/19910",
-"synopsys.avature.net/careers/jobdetail/19917"
+"synopsys.avature.net/careers/jobdetail/19923"
 ],
 "ats:deshaw/internships": [
 "deshaw.com/careers/quantitative-researcher-intern-new-york-summer-2027-5890",
@@ -246,6 +245,7 @@
 ],
 "ats:eightfold/qualcomm.com": [
 "careers.qualcomm.com/careers/job/446720737089",
+"careers.qualcomm.com/careers/job/446720740525",
 "careers.qualcomm.com/careers/job/446721246663",
 "careers.qualcomm.com/careers/job/446721913898",
 "careers.qualcomm.com/careers/job/446721914045",
@@ -393,9 +393,7 @@
 "greenhouse.io/jobs/5420708008"
 ],
 "ats:greenhouse/flexport": [],
-"ats:greenhouse/flowtraders": [
-"greenhouse.io/jobs/8047166"
-],
+"ats:greenhouse/flowtraders": [],
 "ats:greenhouse/flyzipline": [
 "greenhouse.io/jobs/7893946003",
 "greenhouse.io/jobs/7903823003",
@@ -1029,13 +1027,13 @@
 "ciena.myworkdayjobs.com/req/r032186"
 ],
 "ats:workday/cisco/cisco_careers": [
+"cisco.myworkdayjobs.com/req/2024111",
 "cisco.myworkdayjobs.com/req/2024552",
 "cisco.myworkdayjobs.com/req/2024641",
 "cisco.myworkdayjobs.com/req/2024756",
 "cisco.myworkdayjobs.com/req/2024757",
 "cisco.myworkdayjobs.com/req/2025180",
-"cisco.myworkdayjobs.com/req/2025375",
-"cisco.myworkdayjobs.com/req/2031436"
+"cisco.myworkdayjobs.com/req/2025375"
 ],
 "ats:workday/crowdstrike/crowdstrikecareers": [
 "crowdstrike.myworkdayjobs.com/req/r30621",
@@ -1086,15 +1084,14 @@
 "hp.myworkdayjobs.com/req/uni4775"
 ],
 "ats:workday/intel/External": [
-"intel.myworkdayjobs.com/req/jr0286938",
 "intel.myworkdayjobs.com/req/jr0287640"
 ],
 "ats:workday/marvell/MarvellCareers": [
+"marvell.myworkdayjobs.com/req/2603783",
 "marvell.myworkdayjobs.com/req/2603865",
 "marvell.myworkdayjobs.com/req/2604006",
 "marvell.myworkdayjobs.com/req/2604465",
-"marvell.myworkdayjobs.com/req/2604571",
-"marvell.myworkdayjobs.com/req/2604621"
+"marvell.myworkdayjobs.com/req/2604571"
 ],
 "ats:workday/mastercard/Campus": [],
 "ats:workday/micron/External": [
@@ -1113,9 +1110,6 @@
 "nvidia.myworkdayjobs.com/req/jr2030436"
 ],
 "ats:workday/paloaltonetworks/panwexternalcareers": [
-"paloaltonetworks.myworkdayjobs.com/req/jr-011306",
-"paloaltonetworks.myworkdayjobs.com/req/jr-011311",
-"paloaltonetworks.myworkdayjobs.com/req/jr-011312",
 "paloaltonetworks.myworkdayjobs.com/req/jr-011570",
 "paloaltonetworks.myworkdayjobs.com/req/jr-011589",
 "paloaltonetworks.myworkdayjobs.com/req/jr-011590",
