@@ -66,7 +66,10 @@
 "ats:ashby/benchling": [
 "jobs.ashbyhq.com/benchling/96370d1b-d35e-446b-8e26-dce088860099"
 ],
-"ats:ashby/cerebras": [],
+"ats:ashby/cerebras": [
+"jobs.ashbyhq.com/cerebras/088ea695-e264-447a-a5ce-b1534b0bac6b",
+"jobs.ashbyhq.com/cerebras/fa3909e6-fae5-4c10-a7c1-2d0a02f7db75"
+],
 "ats:ashby/character": [],
 "ats:ashby/cinder": [],
 "ats:ashby/clerk": [],
