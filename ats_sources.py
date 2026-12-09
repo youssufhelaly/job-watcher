@@ -1939,13 +1939,27 @@ _TESLA_HEADERS = {
 }
 
 
+_ALLOWED_PROXY_SCHEMES = ("http://", "https://", "socks5://", "socks5h://")
+
+
+def _tesla_proxy_config() -> dict[str, str] | None:
+    raw = os.environ.get("TESLA_PROXY_URL", "").strip()
+    if not raw:
+        return None
+    if not raw.startswith(_ALLOWED_PROXY_SCHEMES):
+        raise ValueError("TESLA_PROXY_URL must start with http://, https://, socks5://, or socks5h://")
+    return {"http": raw, "https": raw}
+
+
 def _tesla_get_json(url: str) -> dict[str, Any]:
     """Fetch Tesla's careers state JSON using Chrome TLS/HTTP2 impersonation.
 
     Tesla's Akamai Bot Manager rejects HTTP/1.1 (requests) and Python OpenSSL/h2
     (httpx) with HTTP 403, while Chrome TLS+HTTP/2 via curl_cffi receives the
-    entire JSON job catalogue in a single GET. WAF/challenge blocks raise
-    RateLimitError so datacenter runner IP throttling never fails the run.
+    entire JSON job catalogue in a single GET. Set optional TESLA_PROXY_URL to
+    route this single request through a residential/ISP proxy when running on
+    cloud datacenter IPs (Azure/Cloudflare) that Akamai blocks. WAF/challenge
+    blocks raise RateLimitError so datacenter throttling never fails the run.
     """
     try:
         from curl_cffi import requests as cffi_requests
@@ -1954,22 +1968,27 @@ def _tesla_get_json(url: str) -> dict[str, Any]:
             "tesla adapter requires curl_cffi (pip install curl_cffi)"
         ) from exc
 
+    proxies = _tesla_proxy_config()
     last_err: Exception | None = None
     for attempt in range(2):
         try:
-            resp = cffi_requests.get(
-                url,
-                impersonate="chrome",
-                default_headers=False,
-                headers=_TESLA_HEADERS,
-                timeout=ATS_TIMEOUT,
-            )
+            kwargs: dict[str, Any] = {
+                "impersonate": "chrome",
+                "default_headers": False,
+                "headers": _TESLA_HEADERS,
+                "timeout": ATS_TIMEOUT,
+            }
+            if proxies is not None:
+                kwargs["proxies"] = proxies
+            resp = cffi_requests.get(url, **kwargs)
         except Exception as exc:
-            last_err = exc
+            # Redact raw exception text when a proxy is configured so proxy
+            # credentials (user:pass@host) can never leak into CI logs.
+            last_err = RuntimeError(f"Tesla request failed ({type(exc).__name__})") if proxies else exc
             if attempt == 0:
                 time.sleep(1.5)
                 continue
-            raise
+            raise last_err from None
         if resp.status_code in (403, 429, 503):
             raise RateLimitError(f"HTTP {resp.status_code} (Akamai WAF) for {url}")
         if resp.status_code in (500, 502, 504) and attempt == 0:
@@ -1990,11 +2009,10 @@ def _tesla_get_json(url: str) -> dict[str, Any]:
     raise last_err or RuntimeError(f"failed to fetch {url}")
 
 
-def _fetch_tesla(session: requests.Session, entry: dict[str, Any],
-                 now: datetime) -> list[dict[str, Any]]:
-    del session, now  # Uses curl_cffi Chrome TLS/H2; state JSON has no post date.
-    company = entry["company"]
-    data = _tesla_get_json(_TESLA_STATE_URL)
+def parse_tesla_state(company: str, data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Parse Tesla /cua-api/apps/careers/state JSON into normalized ATS rows."""
+    if not isinstance(data, dict) or not isinstance(data.get("listings"), list):
+        raise ValueError("unexpected Tesla careers state payload")
     lookup = data.get("lookup") if isinstance(data.get("lookup"), dict) else {}
     locations_map = lookup.get("locations") if isinstance(lookup.get("locations"), dict) else {}
     departments_map = lookup.get("departments") if isinstance(lookup.get("departments"), dict) else {}
@@ -2075,6 +2093,13 @@ def _fetch_tesla(session: requests.Session, entry: dict[str, Any],
             continue
         rows.append(_make_raw_row(company, title, location, "", link))
     return rows
+
+
+def _fetch_tesla(session: requests.Session, entry: dict[str, Any],
+                 now: datetime) -> list[dict[str, Any]]:
+    del session, now  # Uses curl_cffi Chrome TLS/H2; state JSON has no post date.
+    data = _tesla_get_json(_TESLA_STATE_URL)
+    return parse_tesla_state(entry["company"], data)
 
 
 _FETCHERS = {

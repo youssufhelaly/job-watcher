@@ -420,6 +420,37 @@ class NewAtsAdapterTests(unittest.TestCase):
             with self.assertRaises(ats_sources.RateLimitError):
                 ats_sources._tesla_get_json(ats_sources._TESLA_STATE_URL)
 
+    def test_tesla_proxy_config_and_redaction(self) -> None:
+        import os
+        import sys
+        fake_cffi = MagicMock()
+        fake_cffi.requests.get.return_value = _mock_response(json_data={"listings": []})
+        with patch.dict(os.environ, {"TESLA_PROXY_URL": "http://user:secretpass@proxy.example:8080"}, clear=False):
+            with patch.dict(sys.modules, {"curl_cffi": fake_cffi, "curl_cffi.requests": fake_cffi.requests}):
+                ats_sources._tesla_get_json(ats_sources._TESLA_STATE_URL)
+        _, kwargs = fake_cffi.requests.get.call_args
+        self.assertEqual(
+            kwargs["proxies"],
+            {
+                "http": "http://user:secretpass@proxy.example:8080",
+                "https": "http://user:secretpass@proxy.example:8080",
+            },
+        )
+
+        # Credentials must never leak in error messages when proxy request fails
+        fake_cffi.requests.get.side_effect = RuntimeError("proxy http://user:secretpass@proxy.example:8080 failed")
+        with patch.dict(os.environ, {"TESLA_PROXY_URL": "http://user:secretpass@proxy.example:8080"}, clear=False):
+            with patch.dict(sys.modules, {"curl_cffi": fake_cffi, "curl_cffi.requests": fake_cffi.requests}):
+                with patch("ats_sources.time.sleep"):
+                    with self.assertRaises(RuntimeError) as ctx:
+                        ats_sources._tesla_get_json(ats_sources._TESLA_STATE_URL)
+        self.assertNotIn("secretpass", str(ctx.exception))
+
+        # Invalid scheme rejected
+        with patch.dict(os.environ, {"TESLA_PROXY_URL": "ftp://bad.example"}, clear=False):
+            with self.assertRaises(ValueError):
+                ats_sources._tesla_proxy_config()
+
 
 class CanonicalUrlTests(unittest.TestCase):
     def test_new_provider_canonicalization(self) -> None:

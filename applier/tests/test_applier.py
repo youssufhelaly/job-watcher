@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -12,8 +14,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import ats_sources  # noqa: E402
 import check_jobs  # noqa: E402
 from applier.ats_detect import detect_ats, is_direct_greenhouse_host, normalize_apply_url  # noqa: E402
+from applier.fillers.base import BaseFiller, FillReport, watch_for_submission  # noqa: E402
+from applier.overlay import _REVIEW_STYLE_JS, inject_review_overlay  # noqa: E402
 from applier.profile import ApplicantProfile, WorkAuthCountry, detect_job_country  # noqa: E402
 from applier.question_matcher import JobMeta, decide_answer, match_best_option  # noqa: E402
 
@@ -179,17 +184,80 @@ class TestQuestionMatcher(unittest.TestCase):
         self.assertIsNone(d_essay.value)
         self.assertTrue(d_essay.needs_review)
 
+        # Essay mentioning a GitHub link must STILL be flagged as an essay, never auto-filled with a bare URL
+        d_proj = decide_answer(
+            "Tell us about your favorite project and include a GitHub link",
+            self.profile,
+            self.us_job,
+            field_type="textarea",
+            required=True,
+        )
+        self.assertIsNone(d_proj.value)
+        self.assertTrue(d_proj.needs_review)
+        self.assertEqual(d_proj.kind, "essay")
+
         d_itar = decide_answer("Are you a U.S. Citizen or Permanent Resident (ITAR)?", self.profile, self.us_job, required=True)
         self.assertIsNone(d_itar.value)
         self.assertTrue(d_itar.needs_review)
 
-    def test_prior_employment_matches_past_companies(self):
+    def test_prior_employment_and_referral_beat_links(self):
         prior_job = JobMeta(url="https://job-boards.greenhouse.io/acmecorp/jobs/1", ats="greenhouse", company="Acme Corp", country="canada")
         d_yes = decide_answer("Have you previously worked at Acme Corp?", self.profile, prior_job, required=True)
         self.assertEqual(d_yes.value, "Yes")
 
         d_no = decide_answer("Have you previously worked at Stripe?", self.profile, self.us_job, required=True)
         self.assertEqual(d_no.value, "No")
+
+        d_hear = decide_answer(
+            "How did you hear about this role? (LinkedIn, Website, Referral)",
+            self.profile,
+            self.us_job,
+            field_type="text",
+            required=True,
+        )
+        self.assertEqual(d_hear.value, "Job Board")
+        self.assertEqual(d_hear.kind, "source")
+
+        d_hear_sel = decide_answer(
+            "Where did you find this job? (Company Website, LinkedIn, GitHub)",
+            self.profile,
+            self.us_job,
+            field_type="select",
+            required=True,
+        )
+        self.assertEqual(d_hear_sel.value, "Job Board")
+
+        # Dropdowns mentioning LinkedIn should never try to select the applicant's LinkedIn URL
+        d_sel_li = decide_answer("Do you use LinkedIn?", self.profile, self.us_job, field_type="select", required=False)
+        self.assertIsNone(d_sel_li.value)
+
+    def test_state_verb_vs_province_and_location_guards(self):
+        # Verb "state" must NEVER fill Ontario
+        for prompt in (
+            "Please state your availability",
+            "Please state any conflicts of interest",
+            "State your desired compensation",
+        ):
+            with self.subTest(prompt=prompt):
+                d = decide_answer(prompt, self.profile, self.us_job, field_type="text", required=True)
+                self.assertIsNone(d.value)
+                self.assertTrue(d.needs_review)
+
+        d_bool_state = decide_answer("Are you a resident of New York State?", self.profile, self.us_job, field_type="boolean", required=True)
+        self.assertIsNone(d_bool_state.value)
+
+        # Real geographic State/Province fields still match cleanly
+        for prompt in ("State", "State *", "Province", "State / Province", "State/Province/Region", "Current State", "State of Residence"):
+            with self.subTest(prompt=prompt):
+                self.assertEqual(decide_answer(prompt, self.profile, self.us_job).value, "Ontario")
+
+        self.assertEqual(decide_answer("City / State", self.profile, self.us_job).value, "Ottawa, Ontario")
+
+        # Relocation / preferred-office location questions on text inputs must not fill full_location
+        d_reloc = decide_answer("Are you willing to relocate to this office location?", self.profile, self.us_job, field_type="text", required=True)
+        self.assertIsNone(d_reloc.value)
+        d_pref = decide_answer("Preferred work location", self.profile, self.us_job, field_type="text", required=True)
+        self.assertIsNone(d_pref.value)
 
     def test_education_links_and_custom_answers(self):
         self.assertEqual(decide_answer("University / School *", self.profile, self.us_job).value, "University of Ottawa")
@@ -242,6 +310,275 @@ class TestQuestionMatcher(unittest.TestCase):
             match_best_option("Software Engineering", ["Mathematics", "Computer Science", "Software Engineering"]),
             "Software Engineering",
         )
+        # Whole-token boundary protection: prevent bogus substring matches
+        self.assertIsNone(match_best_option("Ontario", ["Rio", "California", "Texas"]))
+        self.assertIsNone(match_best_option("Start", ["Art", "Music"]))
+        self.assertIsNone(match_best_option("Male", ["Female", "Non-binary"]))
+        # Legitimate whole-token containment & reverse containment still work
+        self.assertEqual(match_best_option("December 2027", ["2026", "2027", "2028"]), "2027")
+        self.assertEqual(match_best_option("Ottawa, Ontario, Canada", ["United States", "Canada"]), "Canada")
+        self.assertEqual(
+            match_best_option("University of Ottawa", ["Carleton University", "University of Ottawa (Canada)"]),
+            "University of Ottawa (Canada)",
+        )
+
+
+class _FakeLocator:
+    def __init__(self, count: int = 0, on_scroll=None) -> None:
+        self._count = count
+        self._on_scroll = on_scroll
+        self.first = self
+
+    async def count(self) -> int:
+        return self._count
+
+    async def scroll_into_view_if_needed(self, timeout: int = 2000) -> None:
+        if self._on_scroll:
+            self._on_scroll()
+
+
+class _FakeFrame:
+    def __init__(
+        self,
+        url: str,
+        *,
+        body_text: str = "",
+        submit_count: int = 0,
+        review_ids: set[str] | None = None,
+    ) -> None:
+        self.url = url
+        self.body_text = body_text
+        self.submit_count = submit_count
+        self.review_ids = set(review_ids or ())
+        self.evaluated: list[tuple[str, object]] = []
+        self.scrolled_frame_el = False
+        self.scrolled_target = False
+        self._detached = False
+
+    def is_detached(self) -> bool:
+        return self._detached
+
+    async def frame_element(self):
+        return _FakeLocator(1, on_scroll=lambda: setattr(self, "scrolled_frame_el", True))
+
+    def locator(self, selector: str) -> _FakeLocator:
+        if "submit" in selector:
+            return _FakeLocator(self.submit_count)
+        for rid in self.review_ids:
+            if f'[data-jw-review-id="{rid}"]' in selector:
+                return _FakeLocator(1, on_scroll=lambda: setattr(self, "scrolled_target", True))
+        return _FakeLocator(0)
+
+    async def evaluate(self, script: str, arg=None):
+        self.evaluated.append((script, arg))
+        if "innerText" in script:
+            return self.body_text
+        if arg in self.review_ids:
+            self.scrolled_target = True
+            return True
+        return False
+
+
+class _FakePage(_FakeFrame):
+    def __init__(self, url: str, *, frames: list[_FakeFrame] | None = None, **kwargs) -> None:
+        super().__init__(url, **kwargs)
+        self.main_frame = self
+        self.frames = [self] + list(frames or [])
+        self.exposed: dict[str, object] = {}
+        self._closed = False
+
+    def is_closed(self) -> bool:
+        return self._closed
+
+    async def expose_function(self, name: str, fn) -> None:
+        self.exposed[name] = fn
+
+
+class TestEmbeddedIframeOverlayAndWatcher(unittest.IsolatedAsyncioTestCase):
+    async def test_overlay_injects_style_and_scroll_bridge_into_child_iframe(self):
+        iframe = _FakeFrame(
+            "https://boards.greenhouse.io/embed/job_app?for=waymo&token=8464008",
+            review_ids={"jw-rev-1"},
+        )
+        page = _FakePage("https://careers.withwaymo.com/jobs?gh_jid=8464008", frames=[iframe])
+        report = FillReport(url=page.url, ats="greenhouse", company="Waymo", role="ML Intern")
+        report.add_review("Cover Letter", "Open-ended question", review_id="jw-rev-1")
+
+        filler = BaseFiller()
+        await filler.finalize_overlay(page, report, scope=iframe)
+
+        # Style tag must be injected into the child iframe
+        self.assertTrue(any(script == _REVIEW_STYLE_JS for script, _ in iframe.evaluated))
+        # Initial review scroll must scroll both iframe container and field inside iframe
+        self.assertTrue(iframe.scrolled_frame_el)
+        self.assertTrue(iframe.scrolled_target)
+        # Exposed JS->Python scroll bridge must work when clicking HUD items
+        self.assertIn("__jwScrollToReviewField", page.exposed)
+        bridge = page.exposed["__jwScrollToReviewField"]
+        iframe.scrolled_target = False
+        self.assertTrue(await bridge("jw-rev-1"))
+        self.assertTrue(iframe.scrolled_target)
+        # Invalid review IDs must be rejected
+        self.assertFalse(await bridge("not-a-valid-id"))
+
+    async def test_watch_for_submission_detects_iframe_confirmation_text(self):
+        iframe = _FakeFrame(
+            "https://boards.greenhouse.io/embed/job_app?for=waymo&token=8464008",
+            body_text="Thank you for applying to Waymo! Your application has been submitted.",
+            submit_count=0,
+        )
+        page = _FakePage(
+            "https://careers.withwaymo.com/jobs?gh_jid=8464008",
+            body_text="Careers at Waymo",
+            frames=[iframe],
+        )
+        called = False
+
+        async def _on_sub() -> None:
+            nonlocal called
+            called = True
+
+        detected = await watch_for_submission(
+            page, page.url, _on_sub, timeout_seconds=1, poll_interval=0.01
+        )
+        self.assertTrue(detected)
+        self.assertTrue(called)
+
+    async def test_watch_for_submission_ignores_iframe_while_submit_button_visible(self):
+        iframe = _FakeFrame(
+            "https://boards.greenhouse.io/embed/job_app?for=waymo&token=8464008",
+            body_text="Thank you for applying — complete the form below.",
+            submit_count=1,
+        )
+        page = _FakePage(
+            "https://careers.withwaymo.com/jobs?gh_jid=8464008",
+            body_text="Careers at Waymo",
+            frames=[iframe],
+        )
+        called = False
+
+        async def _on_sub() -> None:
+            nonlocal called
+            called = True
+
+        detected = await watch_for_submission(
+            page, page.url, _on_sub, timeout_seconds=0.03, poll_interval=0.01
+        )
+        self.assertFalse(detected)
+        self.assertFalse(called)
+
+    async def test_watch_for_submission_detects_iframe_confirmation_url_change(self):
+        iframe = _FakeFrame(
+            "https://boards.greenhouse.io/embed/job_app?for=waymo&token=8464008",
+            body_text="Form",
+            submit_count=1,
+        )
+        page = _FakePage(
+            "https://careers.withwaymo.com/jobs?gh_jid=8464008",
+            body_text="Careers at Waymo",
+            frames=[iframe],
+        )
+        called = False
+
+        async def _on_sub() -> None:
+            nonlocal called
+            called = True
+
+        import asyncio
+
+        async def _navigate_iframe():
+            await asyncio.sleep(0.02)
+            iframe.url = "https://boards.greenhouse.io/embed/job_app/confirmation?token=8464008"
+
+        nav_task = asyncio.create_task(_navigate_iframe())
+        detected = await watch_for_submission(
+            page, page.url, _on_sub, timeout_seconds=1, poll_interval=0.01
+        )
+        await nav_task
+        self.assertTrue(detected)
+        self.assertTrue(called)
+
+
+class TestWatcherCanonicalizationAndRoleFilter(unittest.TestCase):
+    def test_custom_domain_icims_urls_deduplicate(self):
+        self.assertEqual(
+            check_jobs.normalize_url("https://careers.viasat.com/jobs/10907?lang=en-us"),
+            check_jobs.normalize_url("https://careers-viasat.icims.com/jobs/10907/job"),
+        )
+        self.assertEqual(
+            check_jobs.normalize_url("https://careers.viasat.com/jobs/10907?lang=en-us"),
+            "viasat.icims.com/jobs/10907",
+        )
+        self.assertEqual(
+            check_jobs.normalize_url("https://careers.keysight.com/jobs/58523"),
+            check_jobs.normalize_url("https://careers-keysight.icims.com/jobs/58523/job"),
+        )
+        self.assertEqual(
+            check_jobs.normalize_url("https://careers.ice.com/jobs/12830?iis=LinkedIn&lang=en-us&mode=apply"),
+            "ice.icims.com/jobs/12830",
+        )
+        self.assertEqual(
+            check_jobs.normalize_url("https://careers.kpmg.ca/jobs/33301?icims=1"),
+            "kpmg.icims.com/jobs/33301",
+        )
+        self.assertEqual(
+            check_jobs.normalize_url("https://careers.na.panasonic.com/jobs/51629?icims=1"),
+            "panasonic.icims.com/jobs/51629",
+        )
+        # Greenhouse custom domains and non-iCIMS slugs must remain intact
+        self.assertEqual(
+            check_jobs.normalize_url("https://careers.duolingo.com/jobs/8805925002?gh_jid=8805925002"),
+            "greenhouse.io/jobs/8805925002",
+        )
+        self.assertEqual(
+            check_jobs.normalize_url("https://careers.appian.com/jobs/8041237-software-engineering-intern"),
+            "careers.appian.com/jobs/8041237-software-engineering-intern",
+        )
+
+    def test_ats_tech_intern_role_filter_drops_non_swe_industrial_roles(self):
+        should_drop = [
+            "Internship - Mechanical Engineer",
+            "Internship - Process Engineer",
+            "Internship - Factory Quality Engineer",
+            "Internship - Thermal design",
+            "Internship-Field Service Engineer",
+            "Internship - G2M & Mechanical Competency Engineer",
+            "Internship - Optical Alignment & Metrology Competency Engineer",
+            "Quality Engineering Co-op 2027",
+            "Intern: Quality Engineering (Summer 2027)",
+            "Manufacturing Engineering Intern",
+            "Mechanical Design Engineering Intern",
+            "Mechanical Lab Engineering Intern (May/June - December 2027)",
+            "Intern, Supplier Industrialization Engineer, Summer 2027",
+            "OEM Solutions Sales Engineering Undergraduate Intern",
+            "Design Assurance Engineer Intern",
+            "Universal Creative, Placemaking Design Internship – Summer 2027",
+        ]
+        for title in should_drop:
+            with self.subTest(drop=title):
+                self.assertFalse(ats_sources.is_tech_intern_role(title))
+
+        should_keep = [
+            "Software Engineer Intern",
+            "Internship-Firmware Engineer",
+            "Internship/Co-op: Data Engineer",
+            "Internship – Production Data Analyst",
+            "Software Quality Assurance Engineer",
+            "Software Engineering - Mechanical Engineering internship: automated simulation reporting",
+            "Data Science - Supply Chain Management internship",
+            "Hardware Engineer II (Co-op) - United States",
+            "AI for Embedded System Intern",
+            "GPU Compiler Engineering Intern",
+            "Product Design INTERN",
+            "UX Research INTERN",
+            "PCB Design Co-Op (Jan-June)",
+            "Test Engineering Intern",
+            "Robotics - System Admin Engineer Intern 2027",
+            "Software Engineer Intern - Sales Platform",
+        ]
+        for title in should_keep:
+            with self.subTest(keep=title):
+                self.assertTrue(ats_sources.is_tech_intern_role(title))
 
 
 class TestDiscordMessageExtraction(unittest.TestCase):
@@ -275,6 +612,129 @@ class TestDiscordMessageExtraction(unittest.TestCase):
         self.assertEqual(meta["role"], "Software Engineer Intern (Summer 2027)")
         self.assertEqual(meta["location"], "San Francisco, CA")
         self.assertIn("🇺🇸 USA", meta["tags"])
+
+
+class TestTeslaSidecarWatcher(unittest.TestCase):
+    def test_seed_then_notify_with_cross_source_dedup(self):
+        import tempfile
+        from applier.tesla_watcher import poll_tesla_once
+
+        base_payload = {
+            "lookup": {
+                "locations": {
+                    "401022": "Palo Alto, California",
+                    "600200": "Grünheide (mark), Brandenburg",
+                },
+                "departments": {"10": "Vehicle Software"},
+                "sites": {"US": "United States", "DE": "Germany"},
+            },
+            "geo": [
+                {"id": "5", "sites": [{"id": "US", "states": [{"id": "CA", "cities": {"Palo Alto": ["401022"]}}]}]},
+                {"id": "3", "sites": [{"id": "DE", "cities": {"Grünheide": ["600200"]}}]},
+            ],
+            "listings": [
+                {
+                    "id": "292511",
+                    "t": "Internship, Software Engineer, Vehicle Software (Summer 2027)",
+                    "dp": "10",
+                    "l": "401022",
+                    "y": 3,
+                },
+                {
+                    "id": "281033",
+                    "t": "Software Engineering Internship (m/w/d)",
+                    "dp": "10",
+                    "l": "600200",
+                    "y": 3,
+                },
+            ],
+        }
+
+        sent_messages: list[dict] = []
+
+        class FakeMsg:
+            def __init__(self):
+                self.reactions: list[str] = []
+
+            async def add_reaction(self, emoji: str) -> None:
+                self.reactions.append(emoji)
+
+        class FakeChannel:
+            def __init__(self, history_msgs=None):
+                self._history = history_msgs or []
+
+            async def history(self, limit: int = 30):
+                for m in self._history[:limit]:
+                    yield m
+
+            async def send(self, content=None, embed=None, view=None):
+                m = FakeMsg()
+                sent_messages.append({"content": content, "embed": embed, "view": view, "msg": m})
+                return m
+
+        async def _run() -> None:
+            with tempfile.TemporaryDirectory() as tmp:
+                seen_file = Path(tmp) / "tesla_seen.json"
+                ledger_file = Path(tmp) / "notified.json"
+                # Repo ledger already has job 300001 (e.g. SimplifyJobs beat us to it)
+                ledger_file.write_text(json.dumps({"tesla.com/careers/search/job/300001": "2026-12-09"}), encoding="utf-8")
+
+                # Channel history already has job 300002 (e.g. Vansh posted while Mac slept)
+                hist_msg = SimpleNamespace(
+                    embeds=[SimpleNamespace(url="https://www.tesla.com/careers/search/job/swe-300002?ref=Vansh")],
+                    components=[],
+                )
+                channel = FakeChannel(history_msgs=[hist_msg])
+
+                # 1. First run: seeds silently (DE job filtered out, only US job seeded)
+                async def fetch_initial():
+                    return base_payload
+
+                s1 = await poll_tesla_once(
+                    channel=channel,
+                    seen_file=seen_file,
+                    repo_ledger_file=ledger_file,
+                    fetch_fn=fetch_initial,
+                )
+                self.assertEqual(s1, {"total": 1, "new": 0, "sent": 0, "seeded": 1})
+                self.assertEqual(len(sent_messages), 0)
+
+                # 2. Second run: 3 new US roles appear (300001 in repo ledger, 300002 in channel history,
+                #    300003 genuinely brand new, plus a PhD-only role that must be filtered out)
+                second_payload = json.loads(json.dumps(base_payload))
+                second_payload["listings"].extend([
+                    {"id": "300001", "t": "Software Engineer Intern (Summer 2027)", "dp": "10", "l": "401022", "y": 3},
+                    {"id": "300002", "t": "Firmware Engineer Intern (Summer 2027)", "dp": "10", "l": "401022", "y": 3},
+                    {"id": "300003", "t": "Internship, Autopilot AI Software Engineer (Summer 2027)", "dp": "10", "l": "401022", "y": 3},
+                    {"id": "300004", "t": "PhD Research Intern, Vision (Summer 2027)", "dp": "10", "l": "401022", "y": 3},
+                ])
+
+                async def fetch_second():
+                    return second_payload
+
+                s2 = await poll_tesla_once(
+                    channel=channel,
+                    seen_file=seen_file,
+                    repo_ledger_file=ledger_file,
+                    fetch_fn=fetch_second,
+                )
+                self.assertEqual(s2, {"total": 4, "new": 1, "sent": 1, "seeded": 0})
+                self.assertEqual(len(sent_messages), 1)
+                self.assertIn("Tesla", sent_messages[0]["content"])
+                self.assertIn("Autopilot AI Software Engineer", sent_messages[0]["content"])
+                self.assertEqual(len(sent_messages[0]["msg"].reactions), 3)
+
+                # 3. Third run with same payload: zero duplicates!
+                s3 = await poll_tesla_once(
+                    channel=channel,
+                    seen_file=seen_file,
+                    repo_ledger_file=ledger_file,
+                    fetch_fn=fetch_second,
+                )
+                self.assertEqual(s3, {"total": 4, "new": 0, "sent": 0, "seeded": 0})
+                self.assertEqual(len(sent_messages), 1)
+
+        asyncio.run(_run())
 
 
 if __name__ == "__main__":

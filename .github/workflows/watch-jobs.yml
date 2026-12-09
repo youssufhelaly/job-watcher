@@ -71,6 +71,8 @@ jobs:
           MIN_COMPANY_TIER: "B"
           # Poll ats_watchlist.json directly via public ATS/career JSON APIs.
           ENABLE_DIRECT_ATS: "1"
+          # Optional residential/ISP proxy URL for Tesla (Akamai blocks Azure IPs).
+          TESLA_PROXY_URL: ${{ secrets.TESLA_PROXY_URL }}
           # 'full' polls all ATS boards + GitHub lists; 'fast' polls priority='fast' boards only.
           WATCH_LANE: ${{ inputs.lane || 'full' }}
         run: python check_jobs.py

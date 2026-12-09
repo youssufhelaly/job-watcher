@@ -20,6 +20,7 @@ from .ats_detect import detect_ats, normalize_apply_url
 from .bot import run_bot
 from .browser_manager import BrowserManager
 from .profile import APPLIER_DIR, load_profile, resolve_profile_path
+from .tesla_watcher import get_poll_interval_minutes, is_tesla_watch_enabled, poll_tesla_once
 
 
 def _cmd_check(profile_arg: str | None) -> int:
@@ -73,6 +74,13 @@ def _cmd_check(profile_arg: str | None) -> int:
     else:
         print("[INFO] Google Chrome not in /Applications; will fall back to Playwright Chromium")
 
+    if is_tesla_watch_enabled():
+        ch_id = os.environ.get("DISCORD_CHANNEL_ID", "").strip()
+        ch_desc = f"channel {ch_id}" if ch_id else "auto-detect #jobs"
+        print(f"[OK]   Local Tesla sidecar enabled (every {get_poll_interval_minutes()}m -> {ch_desc})")
+    else:
+        print("[INFO] Local Tesla sidecar disabled (TESLA_WATCH_ENABLED=0)")
+
     print("\nReady!" if ok else "\nFix [FAIL] items above before running.")
     return 0 if ok else 1
 
@@ -116,6 +124,15 @@ async def _cmd_fill_async(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Flush logs line-by-line even when stdout/stderr is redirected to bot.log.
+    for stream in (sys.stdout, sys.stderr):
+        reconf = getattr(stream, "reconfigure", None)
+        if callable(reconf):
+            try:
+                reconf(line_buffering=True)
+            except Exception:
+                pass
+
     parser = argparse.ArgumentParser(
         prog="python -m applier",
         description="Local Auto-Fill assistant for job-watcher Discord cards (Greenhouse, Ashby, Lever).",
@@ -136,6 +153,10 @@ def main(argv: list[str] | None = None) -> int:
     p_fill.add_argument("--profile", default=None, help="Path to profile.yaml")
     p_fill.add_argument("--no-wait", action="store_true", help="Exit immediately after filling (for automated tests)")
 
+    p_tesla = sub.add_parser("tesla", help="Run a one-shot local Tesla careers poll (headless Chrome)")
+    p_tesla.add_argument("--seed-only", action="store_true", help="Seed current Tesla roles silently without posting")
+    p_tesla.add_argument("--dry-run", action="store_true", help="Print new roles without writing state or posting")
+
     args = parser.parse_args(argv)
     if args.command == "check":
         return _cmd_check(args.profile)
@@ -143,6 +164,14 @@ def main(argv: list[str] | None = None) -> int:
         return run_bot(Path(args.profile) if args.profile else None)
     if args.command == "fill":
         return asyncio.run(_cmd_fill_async(args))
+    if args.command == "tesla":
+        load_dotenv(APPLIER_DIR / ".env")
+        stats = asyncio.run(poll_tesla_once(seed_only=args.seed_only, dry_run=args.dry_run))
+        print(
+            f"[tesla-watcher] Done: total={stats['total']}, new={stats['new']}, "
+            f"seeded={stats['seeded']}, sent={stats['sent']}"
+        )
+        return 0
     return 1
 
 

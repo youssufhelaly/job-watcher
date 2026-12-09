@@ -26,6 +26,7 @@ from dotenv import load_dotenv
 from .ats_detect import detect_ats
 from .browser_manager import BrowserManager
 from .profile import APPLIER_DIR, load_profile
+from .tesla_watcher import is_tesla_watch_enabled, run_tesla_watcher_loop
 
 STATE_DIR = APPLIER_DIR / "state"
 APPLIED_LOG = STATE_DIR / "applied.jsonl"
@@ -136,6 +137,7 @@ class AutoFillClient(discord.Client):
         self.allowed_users = _parse_id_allowlist("ALLOWED_DISCORD_USER_IDS")
         self.allowed_channels = _parse_id_allowlist("ALLOWED_DISCORD_CHANNEL_IDS")
         self._synced = False
+        self._tesla_task: asyncio.Task[None] | None = None
 
         @self.tree.context_menu(name="⚡ Auto-Fill Job")
         async def autofill_context_menu(
@@ -151,6 +153,8 @@ class AutoFillClient(discord.Client):
                 self._synced = True
             except Exception as exc:
                 print(f"[applier] Warning: could not sync context menu command: {exc}")
+        if is_tesla_watch_enabled() and (self._tesla_task is None or self._tesla_task.done()):
+            self._tesla_task = asyncio.create_task(run_tesla_watcher_loop(self))
 
     async def on_ready(self) -> None:
         user_str = str(self.user) if self.user else "bot"
@@ -252,6 +256,12 @@ class AutoFillClient(discord.Client):
             )
 
     async def close(self) -> None:
+        if self._tesla_task is not None and not self._tesla_task.done():
+            self._tesla_task.cancel()
+            try:
+                await self._tesla_task
+            except asyncio.CancelledError:
+                pass
         await self.browser.close()
         await super().close()
 

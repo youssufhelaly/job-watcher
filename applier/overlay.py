@@ -10,9 +10,52 @@ Uses strictly safe DOM APIs (createElement + textContent, zero innerHTML).
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
-from playwright.async_api import Page
+from playwright.async_api import Frame, Page
+
+_REVIEW_ID_RE = re.compile(r"^jw-rev-\d+$")
+
+_REVIEW_STYLE_JS = r"""
+() => {
+  const STYLE_ID = '__job_watcher_autofill_style__';
+  if (document.getElementById(STYLE_ID)) return;
+  const st = document.createElement('style');
+  st.id = STYLE_ID;
+  st.textContent = `
+    [data-jw-review="1"] {
+      outline: 2.5px solid #f59e0b !important;
+      outline-offset: 2px !important;
+      border-radius: 6px !important;
+    }
+    @keyframes jwPulse {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+      70% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+    .jw-pulse {
+      animation: jwPulse 1.1s ease-out 2;
+    }
+  `;
+  (document.head || document.documentElement).appendChild(st);
+}
+"""
+
+_SCROLL_TO_REVIEW_JS = r"""
+(reviewId) => {
+  const el = document.querySelector(`[data-jw-review-id="${CSS.escape(reviewId)}"]`);
+  if (!el) return false;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('jw-pulse');
+  void el.offsetWidth;
+  el.classList.add('jw-pulse');
+  if (typeof el.focus === 'function') {
+    try { el.focus({ preventScroll: true }); } catch (_) {}
+  }
+  return true;
+}
+"""
 
 _OVERLAY_JS = r"""
 (payload) => {
@@ -195,6 +238,8 @@ _OVERLAY_JS = r"""
             if (typeof el.focus === 'function') {
               try { el.focus({ preventScroll: true }); } catch (_) {}
             }
+          } else if (typeof window.__jwScrollToReviewField === 'function') {
+            try { window.__jwScrollToReviewField(item.reviewId); } catch (_) {}
           }
         };
       }
@@ -240,8 +285,63 @@ async def inject_review_overlay(
     resume_uploaded: bool,
     has_captcha: bool,
     needs_review: list[dict[str, Any]],
+    scope: Page | Frame | None = None,
 ) -> None:
-    """Inject the floating Review & Submit HUD into the top-level page."""
+    """Inject the floating Review & Submit HUD into the top-level page.
+
+    When form fields live inside an embedded cross-origin iframe (such as
+    `?gh_jid=...` Greenhouse pages), also injects the amber highlight CSS
+    into `scope` and exposes a Python bridge so HUD jump buttons can scroll
+    and pulse elements inside the iframe.
+    """
+    is_child_frame = (
+        scope is not None
+        and scope is not page
+        and scope != getattr(page, "main_frame", None)
+    )
+    if is_child_frame:
+        try:
+            await scope.evaluate(_REVIEW_STYLE_JS)
+        except Exception:
+            pass
+
+        async def _scroll_in_frames(review_id: str) -> bool:
+            if not isinstance(review_id, str) or not _REVIEW_ID_RE.match(review_id):
+                return False
+            frames: list[Any] = []
+            if scope is not None:
+                frames.append(scope)
+            try:
+                for f in page.frames:
+                    if f not in frames:
+                        frames.append(f)
+            except Exception:
+                pass
+            for frame in frames:
+                try:
+                    if getattr(frame, "is_detached", lambda: False)():
+                        continue
+                    has_target = await frame.locator(f'[data-jw-review-id="{review_id}"]').count() > 0
+                    if not has_target:
+                        continue
+                    if frame != getattr(page, "main_frame", None):
+                        try:
+                            frame_el = await frame.frame_element()
+                            await frame_el.scroll_into_view_if_needed(timeout=2000)
+                        except Exception:
+                            pass
+                    if await frame.evaluate(_SCROLL_TO_REVIEW_JS, review_id):
+                        return True
+                except Exception:
+                    continue
+            return False
+
+        try:
+            await page.expose_function("__jwScrollToReviewField", _scroll_in_frames)
+        except Exception:
+            # Already exposed on this page or blocked; HUD still works without bridge
+            pass
+
     try:
         await page.evaluate(
             _OVERLAY_JS,

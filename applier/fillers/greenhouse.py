@@ -89,8 +89,8 @@ class GreenhouseFiller(BaseFiller):
         # 5. Detect CAPTCHA
         report.has_captcha = await self.detect_captcha(scope) or await self.detect_captcha(page)
 
-        # 6. Inject in-page Review & Submit banner
-        await self.finalize_overlay(page, report)
+        # 6. Inject in-page Review & Submit banner (passing iframe scope when embedded)
+        await self.finalize_overlay(page, report, scope=scope)
         return report
 
     async def _resolve_form_scope(self, page: Page) -> Scope | None:
@@ -386,6 +386,8 @@ class GreenhouseFiller(BaseFiller):
                 if isinstance(decision.value, str) and decision.value:
                     searchable = decision.kind in ("school", "location", "major")
                     ok = await self.fill_react_select(scope, cb, decision.value, type_to_search=searchable)
+                    if not ok and decision.kind == "major" and "software engineering" in decision.value.lower():
+                        ok = await self.fill_react_select(scope, cb, "Computer Science", type_to_search=True)
                     if ok:
                         report.add_filled(label)
                     elif req:

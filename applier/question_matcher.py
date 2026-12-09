@@ -75,6 +75,26 @@ _WORK_AUTH_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Match geographic State/Province field labels without false-matching the
+# English verb "state" (e.g. "Please state your availability").
+_STATE_PROVINCE_LABEL_RE = re.compile(
+    r"^(?:current\s+|home\s+|mailing\s+|address\s+|your\s+|us\s+)?state"
+    r"(?:\s*/\s*(?:province|region|territory)|\s+or\s+(?:province|region|territory))*$",
+    re.IGNORECASE,
+)
+_STATE_PROVINCE_PHRASE_RE = re.compile(
+    r"\b(?:province|state\s*/\s*(?:province|region|territory)|"
+    r"state\s+or\s+(?:province|region|territory)|"
+    r"state\s+of\s+residence|home\s+state|current\s+state|"
+    r"mailing\s+state|residence\s+state|which\s+state|what\s+state)\b",
+    re.IGNORECASE,
+)
+
+_REVERSE_MATCH_STOPWORDS = frozenset({
+    "the", "and", "for", "not", "yes", "all", "any", "one", "per", "out",
+    "other", "none",
+})
+
 
 @dataclass
 class JobMeta:
@@ -137,9 +157,8 @@ def decide_answer(
         if substr and substr in low:
             return AnswerDecision(value=ans, reason="Matched custom_answers", kind="custom")
 
-    # 2. Never auto-fill open-ended essays or cover letters (unless specifically asking for a link)
-    is_url_prompt = bool(re.search(r"\b(url|link|website|github|linkedin|portfolio)\b", low))
-    if _ESSAY_RE.search(low) and not is_url_prompt:
+    # 2. Never auto-fill open-ended essays or cover letters (even if they mention including a link)
+    if _ESSAY_RE.search(low) and field_type != "url":
         if required:
             return AnswerDecision(
                 value=None,
@@ -205,18 +224,38 @@ def decide_answer(
     if re.search(r"\b(sexual\s+orientation|lgbtq|transgender)\b", low):
         return AnswerDecision(value="Decline to self-identify", reason="EEO Sexual Orientation", kind="eeo")
 
-    # 6. Links (check before generic name/website patterns)
-    if "linkedin" in low or "linkedin" in attr_low:
-        return AnswerDecision(value=profile.linkedin or None, needs_review=required and not profile.linkedin, kind="linkedin")
-    if "github" in low or "gitlab" in low or "github" in attr_low:
-        return AnswerDecision(value=profile.github or None, needs_review=required and not profile.github, kind="github")
-    if re.search(r"\b(portfolio|personal\s+website|personal\s+site|website|homepage)\b", low) or "portfolio" in attr_low:
-        val = profile.portfolio or profile.website or None
-        return AnswerDecision(value=val, needs_review=required and not val, kind="website")
-    if re.search(r"\b(twitter|x\s+profile|dribbble|behance|kaggle|scholar|stackoverflow)\b", low):
-        return AnswerDecision(value=None, needs_review=required, reason="Optional social link", kind="other_link")
+    # 6. Prior Employment & Referrals (checked before Links so prompts like
+    #    "How did you hear about us? (LinkedIn, Website, Referral)" never get
+    #    filled with the applicant's personal LinkedIn/website URL)
+    if re.search(r"(previously\s+(worked|employed|interned)|former\s+employee|ever\s+(worked|been\s+employed)|currently\s+employed\s+by)", low):
+        worked = profile.has_worked_at(job.company)
+        return AnswerDecision(value=_bool_str(worked), reason=f"Prior employment at {job.company or 'company'}", kind="prior_employment")
+    if re.search(r"(how\s+did\s+you\s+hear|where\s+did\s+you\s+(hear|learn|find)|referral\s+source|how\s+you\s+heard)", low):
+        return AnswerDecision(value=profile.how_did_you_hear or "Job Board", kind="source")
+    if re.search(r"(referred\s+by|name\s+of\s+.*referr|employee\s+referral)", low):
+        if field_type in ("radio", "boolean", "select", "combobox") and re.search(r"\b(were\s+you|have\s+you\s+been|did\s+someone)\b", low):
+            return AnswerDecision(value="No", kind="referred_bool")
+        return AnswerDecision(value=None, needs_review=required, reason="Referral name (leave blank if none)", kind="referral")
+    if re.search(
+        r"(do\s+you\s+know\s+anyone\s+who\s+works|know\s+anyone\s+(currently\s+)?(working|employed)|"
+        r"relatives?\s+(currently\s+)?(working|employed)|family\s+members?\s+(working|employed))",
+        low,
+    ):
+        return AnswerDecision(value="No", reason="Default: No (override in custom_answers if you know someone)", kind="know_anyone")
 
-    # 7. Core Personal Identity
+    # 7. Links (text/url inputs only, checked before generic name/website patterns)
+    if field_type not in ("radio", "boolean", "select", "combobox", "checkbox"):
+        if "linkedin" in low or "linkedin" in attr_low:
+            return AnswerDecision(value=profile.linkedin or None, needs_review=required and not profile.linkedin, kind="linkedin")
+        if "github" in low or "gitlab" in low or "github" in attr_low:
+            return AnswerDecision(value=profile.github or None, needs_review=required and not profile.github, kind="github")
+        if re.search(r"\b(portfolio|personal\s+website|personal\s+site|website|homepage)\b", low) or "portfolio" in attr_low:
+            val = profile.portfolio or profile.website or None
+            return AnswerDecision(value=val, needs_review=required and not val, kind="website")
+        if re.search(r"\b(twitter|x\s+profile|dribbble|behance|kaggle|scholar|stackoverflow)\b", low):
+            return AnswerDecision(value=None, needs_review=required, reason="Optional social link", kind="other_link")
+
+    # 8. Core Personal Identity
     if re.search(r"\b(preferred\s+first\s+name|preferred\s+name|nickname)\b", low):
         return AnswerDecision(value=profile.preferred_name or profile.first_name or None, kind="preferred_name")
     if re.search(r"\b(first\s+name|given\s+name)\b", low) or attr_low == "first_name":
@@ -240,7 +279,7 @@ def decide_answer(
     ) and not re.search(r"\b(company|employer|school|university|college|referr|employee|manager|project)\b", low):
         return AnswerDecision(value=profile.full_name or None, needs_review=required and not profile.full_name, kind="full_name")
 
-    # 8. Education
+    # 9. Education
     if re.search(r"\b(school|university|college|institution|alma\s+mater)\b", low) and "high school" not in low:
         return AnswerDecision(value=profile.school or None, needs_review=required and not profile.school, kind="school")
     if re.search(r"\b(degree|education\s+level|highest\s+level\s+of\s+education|current\s+degree)\b", low):
@@ -268,23 +307,6 @@ def decide_answer(
             return AnswerDecision(value=_bool_str(profile.coop_program), kind="coop_program")
     if re.search(r"\b(class\s+standing|year\s+in\s+school|current\s+academic\s+year|grade\s+level|student\s+status)\b", low):
         return AnswerDecision(value=profile.class_standing or None, needs_review=required and not profile.class_standing, kind="class_standing")
-
-    # 9. Prior Employment & Referrals
-    if re.search(r"(previously\s+(worked|employed|interned)|former\s+employee|ever\s+(worked|been\s+employed)|currently\s+employed\s+by)", low):
-        worked = profile.has_worked_at(job.company)
-        return AnswerDecision(value=_bool_str(worked), reason=f"Prior employment at {job.company or 'company'}", kind="prior_employment")
-    if re.search(r"(how\s+did\s+you\s+hear|where\s+did\s+you\s+(hear|learn|find)|referral\s+source|how\s+you\s+heard)", low):
-        return AnswerDecision(value=profile.how_did_you_hear or "Job Board", kind="source")
-    if re.search(r"(referred\s+by|name\s+of\s+.*referr|employee\s+referral)", low):
-        if field_type in ("radio", "boolean", "select", "combobox") and re.search(r"\b(were\s+you|have\s+you\s+been|did\s+someone)\b", low):
-            return AnswerDecision(value="No", kind="referred_bool")
-        return AnswerDecision(value=None, needs_review=required, reason="Referral name (leave blank if none)", kind="referral")
-    if re.search(
-        r"(do\s+you\s+know\s+anyone\s+who\s+works|know\s+anyone\s+(currently\s+)?(working|employed)|"
-        r"relatives?\s+(currently\s+)?(working|employed)|family\s+members?\s+(working|employed))",
-        low,
-    ):
-        return AnswerDecision(value="No", reason="Default: No (override in custom_answers if you know someone)", kind="know_anyone")
 
     # 10. Current Employment / Experience
     if re.search(
@@ -315,14 +337,34 @@ def decide_answer(
         return AnswerDecision(value=profile.postal_code or None, needs_review=required and not profile.postal_code, kind="postal_code")
     if re.search(r"\b(country\s+of\s+residence|current\s+country)\b", low) or low == "country":
         return AnswerDecision(value=profile.country or None, needs_review=required and not profile.country, kind="country")
-    if re.search(r"\b(state|province)\b", low) and "united states" not in low:
+    if (
+        re.search(r"\bcity\b", low)
+        and re.search(r"\b(state|province)\b", low)
+        and "relocat" not in low
+        and field_type != "boolean"
+    ):
+        city_state = ", ".join(p for p in (profile.city, profile.state_or_province) if p) or profile.full_location
+        return AnswerDecision(value=city_state or None, needs_review=required and not city_state, kind="location")
+    if (
+        field_type != "boolean"
+        and "united states" not in low
+        and not re.search(r"\b(relocat|willing)\b", low)
+        and (
+            _STATE_PROVINCE_LABEL_RE.match(low)
+            or _STATE_PROVINCE_PHRASE_RE.search(low)
+            or attr_low in ("state", "province", "state_province", "address_state")
+        )
+    ):
         return AnswerDecision(value=profile.state_or_province or None, needs_review=required and not profile.state_or_province, kind="state")
     if re.search(r"\b(city|current\s+city)\b", low) and "relocat" not in low:
         return AnswerDecision(value=profile.city or None, needs_review=required and not profile.city, kind="city")
     if (
         re.search(r"\b(location|where\s+are\s+you\s+(located|based)|current\s+location)\b", low)
         or attr_low in ("location", "_systemfield_location", "candidate-location")
-    ) and not re.search(r"\b(preferred\s+office|office\s+location|work\s+location\s+preference)\b", low):
+    ) and not re.search(
+        r"\b(preferred\s+(?:work\s+|office\s+)?location|office\s+location|work\s+location\s+preference|desired\s+location|which\s+location|relocat)\b",
+        low,
+    ):
         return AnswerDecision(value=profile.full_location or None, needs_review=required and not profile.full_location, kind="location")
 
     # 13. Age & Privacy / Consent checkboxes
@@ -357,6 +399,13 @@ def decide_answer(
 
 def _norm_opt(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+
+
+def _contains_phrase(haystack_norm: str, needle_norm: str) -> bool:
+    """Whole-token phrase containment on `_norm_opt()` strings."""
+    if not haystack_norm or not needle_norm:
+        return False
+    return f" {needle_norm} " in f" {haystack_norm} "
 
 
 def match_best_option(desired: str, options: list[str]) -> str | None:
@@ -468,16 +517,22 @@ def match_best_option(desired: str, options: list[str]) -> str | None:
                 if pat in opt.lower():
                     return opt
 
-    # 10. Containment match (preferring shortest option that contains the full desired string)
-    contains = [opt for opt in valid if desired_norm and desired_norm in _norm_opt(opt)]
+    # 10. Whole-token containment match (preferring shortest option containing full desired phrase)
+    contains = [opt for opt in valid if _contains_phrase(_norm_opt(opt), desired_norm)]
     if contains:
         contains.sort(key=lambda s: len(s))
         return contains[0]
 
-    # 11. Reverse containment (option is a clean subset of desired, e.g. "2027" in "December 2027")
-    rev = [opt for opt in valid if len(_norm_opt(opt)) >= 3 and _norm_opt(opt) in desired_norm]
+    # 11. Whole-token reverse containment (option is a clean token subset of desired, e.g. "2027" in "December 2027")
+    rev = [
+        opt for opt in valid
+        if (opt_norm := _norm_opt(opt))
+        and len(opt_norm) >= 3
+        and opt_norm not in _REVERSE_MATCH_STOPWORDS
+        and _contains_phrase(desired_norm, opt_norm)
+    ]
     if rev:
-        rev.sort(key=lambda s: -len(s))
+        rev.sort(key=lambda s: -len(_norm_opt(s)))
         return rev[0]
 
     return None

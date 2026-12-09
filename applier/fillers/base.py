@@ -6,10 +6,11 @@ import asyncio
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Awaitable, Callable
+from typing import Any, Awaitable, Callable
 
 from playwright.async_api import Frame, Locator, Page
 
+from ..ats_detect import is_direct_greenhouse_host
 from ..overlay import inject_review_overlay
 from ..profile import ApplicantProfile
 from ..question_matcher import JobMeta, match_best_option
@@ -22,6 +23,47 @@ _CONFIRMATION_RE = re.compile(
     r"your\s+application\s+was\s+submitted|successfully\s+submitted)",
     re.IGNORECASE,
 )
+
+_CONFIRMATION_URL_TOKENS = ("confirmation", "thank-you", "thanks", "submitted", "success")
+_ATS_FRAME_HOSTS = ("jobs.ashbyhq.com", "jobs.lever.co", "jobs.eu.lever.co")
+
+
+def _is_ats_frame_url(url: str) -> bool:
+    if not url:
+        return False
+    if is_direct_greenhouse_host(url):
+        return True
+    low = url.lower()
+    return any(f"://{host}/" in low or low.endswith(f"://{host}") for host in _ATS_FRAME_HOSTS)
+
+
+def _has_confirmation_url(cur_url: str, initial_urls: set[str]) -> bool:
+    if not cur_url or cur_url in initial_urls:
+        return False
+    url_lower = cur_url.lower()
+    return any(tok in url_lower for tok in _CONFIRMATION_URL_TOKENS)
+
+
+async def _scope_has_visible_submit(scope: Scope) -> bool:
+    try:
+        return await scope.locator(
+            'button[type="submit"]:visible, input[type="submit"]:visible'
+        ).count() > 0
+    except Exception:
+        return False
+
+
+async def _scope_has_confirmation(scope: Scope) -> bool:
+    try:
+        body_text = await scope.evaluate(
+            "() => (document.body && document.body.innerText ? document.body.innerText.slice(0, 4000) : '')"
+        )
+        if not _CONFIRMATION_RE.search(body_text or ""):
+            return False
+        # Avoid false positives on pages that still show a visible submit button
+        return not await _scope_has_visible_submit(scope)
+    except Exception:
+        return False
 
 
 @dataclass
@@ -302,7 +344,14 @@ class BaseFiller:
                 continue
         return False
 
-    async def finalize_overlay(self, page: Page, report: FillReport, first_review_scroll: bool = True) -> None:
+    async def finalize_overlay(
+        self,
+        page: Page,
+        report: FillReport,
+        first_review_scroll: bool = True,
+        *,
+        scope: Scope | None = None,
+    ) -> None:
         """Inject the in-page Review & Submit HUD and scroll to the first item needing input."""
         subtitle = " — ".join(p for p in (report.company, report.role) if p)
         review_payload = [
@@ -316,14 +365,28 @@ class BaseFiller:
             resume_uploaded=report.resume_uploaded,
             has_captcha=report.has_captcha,
             needs_review=review_payload,
+            scope=scope,
         )
         if first_review_scroll:
             try:
                 first_rid = next((r.review_id for r in report.needs_review if r.review_id), "")
                 if first_rid:
-                    target = page.locator(f'[data-jw-review-id="{first_rid}"]')
-                    if await target.count() > 0:
-                        await target.first.scroll_into_view_if_needed(timeout=2000)
+                    search_scopes: list[Scope] = []
+                    if scope is not None:
+                        search_scopes.append(scope)
+                    if page not in search_scopes:
+                        search_scopes.append(page)
+                    for sc in search_scopes:
+                        target = sc.locator(f'[data-jw-review-id="{first_rid}"]')
+                        if await target.count() > 0:
+                            if sc is not page and sc != getattr(page, "main_frame", None):
+                                try:
+                                    frame_el = await sc.frame_element()
+                                    await frame_el.scroll_into_view_if_needed(timeout=2000)
+                                except Exception:
+                                    pass
+                            await target.first.scroll_into_view_if_needed(timeout=2000)
+                            break
             except Exception:
                 pass
 
@@ -333,41 +396,79 @@ async def watch_for_submission(
     initial_url: str,
     on_submitted: Callable[[], Awaitable[None]],
     timeout_seconds: int = 1200,
+    poll_interval: float = 2.5,
 ) -> bool:
     """Passively observe a filled tab until the user submits the form or closes the tab.
 
-    NEVER clicks Submit or mutates the page. Simply polls every ~2.5s for
-    standard ATS confirmation text / URL patterns so we can log the application
+    NEVER clicks Submit or mutates the page. Polls both the top-level page and
+    any embedded ATS iframes (e.g. `?gh_jid=...` Greenhouse embeds) for
+    standard confirmation URL / text patterns so we can log the application
     and react ✅ on Discord automatically once YOU submit.
     """
+    tracked_frames: dict[Any, str] = {}
+
+    def _sync_ats_frames() -> None:
+        try:
+            frames = list(page.frames)
+        except Exception:
+            return
+        main_frame = getattr(page, "main_frame", None)
+        live = set()
+        for f in frames:
+            if f == main_frame:
+                continue
+            try:
+                if f.is_detached():
+                    continue
+                live.add(f)
+                if f not in tracked_frames and _is_ats_frame_url(f.url or ""):
+                    tracked_frames[f] = f.url or ""
+            except Exception:
+                continue
+        for f in list(tracked_frames):
+            if f not in live:
+                tracked_frames.pop(f, None)
+
+    _sync_ats_frames()
+
     elapsed = 0.0
-    poll_interval = 2.5
     while elapsed < timeout_seconds:
         await asyncio.sleep(poll_interval)
         elapsed += poll_interval
         if page.is_closed():
             return False
         try:
-            cur_url = page.url or ""
-            url_lower = cur_url.lower()
-            if (
-                cur_url != initial_url
-                and any(tok in url_lower for tok in ("confirmation", "thank-you", "thanks", "submitted", "success"))
-            ):
+            _sync_ats_frames()
+
+            # 1. Check top-level page URL & confirmation body
+            if _has_confirmation_url(page.url or "", {initial_url}):
                 await on_submitted()
                 return True
 
-            body_text = await page.evaluate(
-                "() => (document.body && document.body.innerText ? document.body.innerText.slice(0, 4000) : '')"
-            )
-            if _CONFIRMATION_RE.search(body_text or ""):
-                # Avoid false positives on pages that still show a visible submit button
-                submit_count = await page.locator(
-                    'button[type="submit"]:visible, input[type="submit"]:visible'
-                ).count()
-                if submit_count == 0:
+            if await _scope_has_confirmation(page):
+                # Also make sure no active embedded ATS iframe still shows a Submit button
+                iframe_still_open = False
+                for frame in list(tracked_frames):
+                    if await _scope_has_visible_submit(frame):
+                        iframe_still_open = True
+                        break
+                if not iframe_still_open:
                     await on_submitted()
                     return True
+
+            # 2. Check embedded ATS iframes (e.g. cross-origin Greenhouse ?gh_jid= embeds)
+            for frame, init_frame_url in list(tracked_frames.items()):
+                try:
+                    if frame.is_detached():
+                        continue
+                    if _has_confirmation_url(frame.url or "", {init_frame_url}):
+                        await on_submitted()
+                        return True
+                    if await _scope_has_confirmation(frame):
+                        await on_submitted()
+                        return True
+                except Exception:
+                    continue
         except Exception:
             if page.is_closed():
                 return False
