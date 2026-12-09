@@ -38,18 +38,11 @@
 "ats:ashby/baseten": [],
 "ats:ashby/bedrock-robotics": [
 "jobs.ashbyhq.com/bedrock-robotics/0331551e-c18e-428a-8e91-e6cb25c9c2e8",
-"jobs.ashbyhq.com/bedrock-robotics/1f413f83-b897-4938-a19e-ab91bd326c51",
-"jobs.ashbyhq.com/bedrock-robotics/66deac22-a655-413e-8f46-3d956860619a",
 "jobs.ashbyhq.com/bedrock-robotics/77759050-75f5-45ed-a3a8-35b665daaadc",
 "jobs.ashbyhq.com/bedrock-robotics/8927dd7e-a48d-49a2-92eb-09ec059432f4",
 "jobs.ashbyhq.com/bedrock-robotics/8c7bad61-50e3-4702-be36-72e9b72a9760",
-"jobs.ashbyhq.com/bedrock-robotics/949feb1b-c60f-43c5-94de-7dd9cd70ba4a",
 "jobs.ashbyhq.com/bedrock-robotics/96a6423e-7439-4cb4-9109-117b14e47f7c",
-"jobs.ashbyhq.com/bedrock-robotics/c51d682e-58ee-44de-886f-4cfacb56d2e1",
-"jobs.ashbyhq.com/bedrock-robotics/c9c08251-6a42-4f9c-be4d-2621995cc8f9",
-"jobs.ashbyhq.com/bedrock-robotics/cb06dc4f-3e78-4546-897d-b39ba12a9178",
-"jobs.ashbyhq.com/bedrock-robotics/d7da851b-55c2-45d4-bf8b-aa879282f25c",
-"jobs.ashbyhq.com/bedrock-robotics/e199e72a-0361-40dc-8fd3-e02e534af85a"
+"jobs.ashbyhq.com/bedrock-robotics/c51d682e-58ee-44de-886f-4cfacb56d2e1"
 ],
 "ats:ashby/benchling": [
 "jobs.ashbyhq.com/benchling/96370d1b-d35e-446b-8e26-dce088860099"
@@ -58,9 +51,7 @@
 "ats:ashby/character": [],
 "ats:ashby/cinder": [],
 "ats:ashby/clerk": [],
-"ats:ashby/clickhouse": [
-"jobs.ashbyhq.com/clickhouse/558c0c16-5fde-407a-966b-7a2255d3531b"
-],
+"ats:ashby/clickhouse": [],
 "ats:ashby/cognition": [],
 "ats:ashby/cohere": [],
 "ats:ashby/crusoe": [],
@@ -73,11 +64,8 @@
 "ats:ashby/langchain": [],
 "ats:ashby/linear": [],
 "ats:ashby/mercor": [
-"jobs.ashbyhq.com/mercor/049bd532-6fb7-4ae6-85a1-788dd31a14ca",
 "jobs.ashbyhq.com/mercor/11516609-e54b-4087-87c2-e84a8bafbb5a",
-"jobs.ashbyhq.com/mercor/2b1a4fd9-300d-4ae9-b5c8-eacba99bf4ae",
-"jobs.ashbyhq.com/mercor/de3025e5-10ca-4d55-b688-eff0e647ac8d",
-"jobs.ashbyhq.com/mercor/e6502490-37c6-471a-9ffb-cf397764c518"
+"jobs.ashbyhq.com/mercor/de3025e5-10ca-4d55-b688-eff0e647ac8d"
 ],
 "ats:ashby/mistral.ai": [],
 "ats:ashby/modal": [
@@ -97,9 +85,7 @@
 "jobs.ashbyhq.com/perplexity/be94e89b-89d5-4f2a-a58b-7929c8d97f92"
 ],
 "ats:ashby/physicalintelligence": [],
-"ats:ashby/pika": [
-"jobs.ashbyhq.com/pika/e135acb1-2a0b-47b4-81b2-3cb0f787657a"
-],
+"ats:ashby/pika": [],
 "ats:ashby/plaid": [],
 "ats:ashby/polymarket": [],
 "ats:ashby/poolside": [],
@@ -112,9 +98,7 @@
 "jobs.ashbyhq.com/ramp/fcf118cc-521a-4a62-9d13-945e5b6e3cb8"
 ],
 "ats:ashby/reka": [],
-"ats:ashby/replit": [
-"jobs.ashbyhq.com/replit/2c147ccb-2557-40f8-aab9-64422cef220c"
-],
+"ats:ashby/replit": [],
 "ats:ashby/resend": [],
 "ats:ashby/rivianvw.tech": [
 "jobs.ashbyhq.com/rivianvw.tech/046d2458-3f89-4745-ab71-1f9936788fd4",
@@ -122,31 +106,23 @@
 "jobs.ashbyhq.com/rivianvw.tech/30c3af69-2dfc-4224-9abc-b2d9c0c41048",
 "jobs.ashbyhq.com/rivianvw.tech/324b1009-ee8c-4d29-a347-b92db6795083",
 "jobs.ashbyhq.com/rivianvw.tech/45c38077-8bc0-43d2-aae6-e4602a7102d4",
-"jobs.ashbyhq.com/rivianvw.tech/526c87f2-fba4-4744-8b87-1cb949b5cdfc",
 "jobs.ashbyhq.com/rivianvw.tech/62e45b20-cbdc-4d16-9466-00bc158b7a7f",
 "jobs.ashbyhq.com/rivianvw.tech/7967cd44-5469-48b8-b69f-f036e4098464",
 "jobs.ashbyhq.com/rivianvw.tech/7cc3dd48-631f-45ec-ae95-46c7cf05b160",
-"jobs.ashbyhq.com/rivianvw.tech/7dabfc30-b9b7-4227-a6f8-38f169f599aa",
 "jobs.ashbyhq.com/rivianvw.tech/a4e49f0a-7e3c-40b1-95a1-28fd907526d0",
 "jobs.ashbyhq.com/rivianvw.tech/b142f138-e300-4e84-8aa5-50ed506d288b",
 "jobs.ashbyhq.com/rivianvw.tech/bd4056f5-e391-4d27-9314-70122a4fa34c",
 "jobs.ashbyhq.com/rivianvw.tech/c6ae5fc4-ac16-450c-ac07-3efd6f0411a1",
 "jobs.ashbyhq.com/rivianvw.tech/cb3559f0-2514-45f1-8d36-a11fa1dded0c",
-"jobs.ashbyhq.com/rivianvw.tech/d7645387-e536-453b-9b15-61f071a8135b",
-"jobs.ashbyhq.com/rivianvw.tech/e05c3bd0-caf9-45c0-98e4-c8944eaf5ac7",
 "jobs.ashbyhq.com/rivianvw.tech/eebfb0d2-b4d7-407b-941e-51f53f5412ec",
 "jobs.ashbyhq.com/rivianvw.tech/f421a524-72da-4dd6-a549-bbee9e98622e"
 ],
 "ats:ashby/saronic": [
-"jobs.ashbyhq.com/saronic/0fa1ca8f-0dca-43cc-a5fa-59c40840986f",
 "jobs.ashbyhq.com/saronic/60afb634-5515-4347-824a-3816735541c2",
-"jobs.ashbyhq.com/saronic/6118e5ce-36b0-4f9a-a0c4-34dceb46b9c1",
-"jobs.ashbyhq.com/saronic/c7779462-3c4c-44d9-8314-1be93a0e478a",
 "jobs.ashbyhq.com/saronic/cffe4bc2-5f34-45bf-904d-e9a6c8a8e5ce"
 ],
 "ats:ashby/sierra": [
-"jobs.ashbyhq.com/sierra/34b31b67-268c-4270-b48f-72e59064c96e",
-"jobs.ashbyhq.com/sierra/ef896ee9-e903-4a1f-84c2-537373cb9081"
+"jobs.ashbyhq.com/sierra/34b31b67-268c-4270-b48f-72e59064c96e"
 ],
 "ats:ashby/snowflake": [],
 "ats:ashby/suno": [],
@@ -166,9 +142,6 @@
 "ats:attrax/jobs.sap.com": [],
 "ats:avature/avature.sandisk.com": [],
 "ats:avature/synopsys.avature.net": [
-"synopsys.avature.net/careers/jobdetail/19227",
-"synopsys.avature.net/careers/jobdetail/19750",
-"synopsys.avature.net/careers/jobdetail/19905",
 "synopsys.avature.net/careers/jobdetail/19910"
 ],
 "ats:deshaw/internships": [
@@ -178,23 +151,12 @@
 "ats:eightfold/bostonscientific.com": [
 "bostonscientific.eightfold.ai/careers/job/563602813968810"
 ],
-"ats:eightfold/eaton.com": [
-"eaton.eightfold.ai/careers/job/687239932836",
-"eaton.eightfold.ai/careers/job/687240044729",
-"eaton.eightfold.ai/careers/job/687240045136",
-"eaton.eightfold.ai/careers/job/687240638916"
-],
+"ats:eightfold/eaton.com": [],
 "ats:eightfold/ericsson.com": [
 "jobs.ericsson.com/careers/job/563121776668598",
-"jobs.ericsson.com/careers/job/563121777370331",
-"jobs.ericsson.com/careers/job/563121777394821",
-"jobs.ericsson.com/careers/job/563121777507343",
-"jobs.ericsson.com/careers/job/563121777643549",
 "jobs.ericsson.com/careers/job/563121777707888"
 ],
-"ats:eightfold/lamresearch.com": [
-"lamresearch.eightfold.ai/careers/job/1099556276556"
-],
+"ats:eightfold/lamresearch.com": [],
 "ats:eightfold/mercadolibre.com": [],
 "ats:eightfold/microsoft.com": [
 "apply.careers.microsoft.com/careers/job/1970393557040927",
@@ -208,13 +170,10 @@
 ],
 "ats:eightfold/qualcomm.com": [
 "careers.qualcomm.com/careers/job/446720737089",
-"careers.qualcomm.com/careers/job/446720740525",
-"careers.qualcomm.com/careers/job/446721246663",
+"careers.qualcomm.com/careers/job/446720740529",
 "careers.qualcomm.com/careers/job/446721913898",
-"careers.qualcomm.com/careers/job/446721914045",
 "careers.qualcomm.com/careers/job/446721989047",
 "careers.qualcomm.com/careers/job/446722003454",
-"careers.qualcomm.com/careers/job/446722005254",
 "careers.qualcomm.com/careers/job/446722038614",
 "careers.qualcomm.com/careers/job/446722176432",
 "careers.qualcomm.com/careers/job/446722198182",
@@ -224,7 +183,6 @@
 "ats:google/careers": [],
 "ats:greenhouse/affirm": [
 "greenhouse.io/jobs/8008645003",
-"greenhouse.io/jobs/8011375003",
 "greenhouse.io/jobs/8011590003"
 ],
 "ats:greenhouse/airbnb": [],
@@ -232,31 +190,9 @@
 "ats:greenhouse/akunacapitaloci": [],
 "ats:greenhouse/andurilindustries": [
 "greenhouse.io/jobs/5148079007",
-"greenhouse.io/jobs/5148101007",
 "greenhouse.io/jobs/5236563007",
-"greenhouse.io/jobs/5236565007",
-"greenhouse.io/jobs/5236583007",
-"greenhouse.io/jobs/5236599007",
-"greenhouse.io/jobs/5257571007",
-"greenhouse.io/jobs/5257674007",
-"greenhouse.io/jobs/5257682007",
-"greenhouse.io/jobs/5257690007",
-"greenhouse.io/jobs/5257709007",
-"greenhouse.io/jobs/5265097007",
 "greenhouse.io/jobs/5265158007",
-"greenhouse.io/jobs/5268689007",
-"greenhouse.io/jobs/5268736007",
-"greenhouse.io/jobs/5268752007",
-"greenhouse.io/jobs/5268864007",
-"greenhouse.io/jobs/5273039007",
-"greenhouse.io/jobs/5274037007",
-"greenhouse.io/jobs/5275848007",
-"greenhouse.io/jobs/5278662007",
-"greenhouse.io/jobs/5291546007",
-"greenhouse.io/jobs/5297134007",
-"greenhouse.io/jobs/5300647007",
-"greenhouse.io/jobs/5302147007",
-"greenhouse.io/jobs/5313298007"
+"greenhouse.io/jobs/5274037007"
 ],
 "ats:greenhouse/anthropic": [],
 "ats:greenhouse/applovin": [],
@@ -303,18 +239,12 @@
 "greenhouse.io/jobs/7818540"
 ],
 "ats:greenhouse/drwuniversityjobs": [],
-"ats:greenhouse/duolingo": [
-"greenhouse.io/jobs/8933791002",
-"greenhouse.io/jobs/8974248002"
-],
+"ats:greenhouse/duolingo": [],
 "ats:greenhouse/duolingounirecruitment": [],
 "ats:greenhouse/dvtrading": [
 "greenhouse.io/jobs/4702083005",
-"greenhouse.io/jobs/4719118005",
 "greenhouse.io/jobs/4719119005",
-"greenhouse.io/jobs/4722749005",
 "greenhouse.io/jobs/4732429005",
-"greenhouse.io/jobs/4732697005",
 "greenhouse.io/jobs/4733133005",
 "greenhouse.io/jobs/4733138005"
 ],
@@ -322,7 +252,6 @@
 "ats:greenhouse/epicgames": [
 "greenhouse.io/jobs/6138134004",
 "greenhouse.io/jobs/6138140004",
-"greenhouse.io/jobs/6148799004",
 "greenhouse.io/jobs/6251540004"
 ],
 "ats:greenhouse/faire": [],
@@ -342,10 +271,7 @@
 "ats:greenhouse/flowtraders": [],
 "ats:greenhouse/flyzipline": [
 "greenhouse.io/jobs/7893946003",
-"greenhouse.io/jobs/7903823003",
-"greenhouse.io/jobs/7903889003",
-"greenhouse.io/jobs/7990632003",
-"greenhouse.io/jobs/7999929003",
+"greenhouse.io/jobs/7992001003",
 "greenhouse.io/jobs/8020863003",
 "greenhouse.io/jobs/8020865003"
 ],
@@ -366,51 +292,31 @@
 ],
 "ats:greenhouse/klaviyo": [],
 "ats:greenhouse/lucidmotors": [
-"greenhouse.io/jobs/5290758007",
-"greenhouse.io/jobs/5290774007",
 "greenhouse.io/jobs/5290776007",
-"greenhouse.io/jobs/5290790007",
-"greenhouse.io/jobs/5290796007",
-"greenhouse.io/jobs/5290803007",
-"greenhouse.io/jobs/5290807007",
-"greenhouse.io/jobs/5290844007",
-"greenhouse.io/jobs/5290848007",
-"greenhouse.io/jobs/5290899007",
 "greenhouse.io/jobs/5290904007",
 "greenhouse.io/jobs/5290911007",
-"greenhouse.io/jobs/5290915007",
-"greenhouse.io/jobs/5290917007",
 "greenhouse.io/jobs/5290921007",
 "greenhouse.io/jobs/5290923007",
 "greenhouse.io/jobs/5290925007",
 "greenhouse.io/jobs/5290937007",
-"greenhouse.io/jobs/5290947007",
-"greenhouse.io/jobs/5290949007",
-"greenhouse.io/jobs/5306844007",
-"greenhouse.io/jobs/5306854007"
+"greenhouse.io/jobs/5290947007"
 ],
 "ats:greenhouse/lyft": [
 "greenhouse.io/jobs/8767697002",
 "greenhouse.io/jobs/8767710002",
 "greenhouse.io/jobs/8767723002",
 "greenhouse.io/jobs/8796124002",
-"greenhouse.io/jobs/8797069002",
 "greenhouse.io/jobs/8797376002",
 "greenhouse.io/jobs/8797859002",
-"greenhouse.io/jobs/8802332002",
-"greenhouse.io/jobs/8817900002",
-"greenhouse.io/jobs/8862215002"
+"greenhouse.io/jobs/8802332002"
 ],
 "ats:greenhouse/mercury": [
 "greenhouse.io/jobs/6284031004"
 ],
 "ats:greenhouse/mongodb": [
-"greenhouse.io/jobs/8209134",
-"greenhouse.io/jobs/8462940"
+"greenhouse.io/jobs/8209134"
 ],
-"ats:greenhouse/mwinternshipprogram": [
-"greenhouse.io/jobs/8606238002"
-],
+"ats:greenhouse/mwinternshipprogram": [],
 "ats:greenhouse/neteasegames": [],
 "ats:greenhouse/neuralink": [
 "greenhouse.io/jobs/5469298003",
@@ -439,7 +345,6 @@
 "ats:greenhouse/pinterest": [
 "greenhouse.io/jobs/8138039",
 "greenhouse.io/jobs/8140217",
-"greenhouse.io/jobs/8214788",
 "greenhouse.io/jobs/8443043"
 ],
 "ats:greenhouse/point72": [
@@ -462,67 +367,30 @@
 "ats:greenhouse/reddit": [],
 "ats:greenhouse/relativity": [],
 "ats:greenhouse/riotgames": [
-"greenhouse.io/jobs/8356372",
-"greenhouse.io/jobs/8356525",
 "greenhouse.io/jobs/8356716"
 ],
 "ats:greenhouse/robinhood": [
-"greenhouse.io/jobs/8383312",
-"greenhouse.io/jobs/8383411",
-"greenhouse.io/jobs/8406644",
 "greenhouse.io/jobs/8417735"
 ],
 "ats:greenhouse/roblox": [
 "greenhouse.io/jobs/8386080"
 ],
-"ats:greenhouse/rocketlab": [
-"greenhouse.io/jobs/7986820003",
-"greenhouse.io/jobs/7986872003",
-"greenhouse.io/jobs/7986874003",
-"greenhouse.io/jobs/7986954003",
-"greenhouse.io/jobs/7990043003",
-"greenhouse.io/jobs/7990138003",
-"greenhouse.io/jobs/7990270003",
-"greenhouse.io/jobs/7990272003",
-"greenhouse.io/jobs/7990683003",
-"greenhouse.io/jobs/7996576003",
-"greenhouse.io/jobs/7998598003",
-"greenhouse.io/jobs/8007202003",
-"greenhouse.io/jobs/8007204003",
-"greenhouse.io/jobs/8042092003",
-"greenhouse.io/jobs/8042094003",
-"greenhouse.io/jobs/8217182003"
-],
-"ats:greenhouse/rubrik": [
-"greenhouse.io/jobs/8350601",
-"greenhouse.io/jobs/8412766"
-],
-"ats:greenhouse/samsara": [
-"greenhouse.io/jobs/8226608"
-],
+"ats:greenhouse/rocketlab": [],
+"ats:greenhouse/rubrik": [],
+"ats:greenhouse/samsara": [],
 "ats:greenhouse/samsungresearchamericainternship": [
 "greenhouse.io/jobs/8927216002",
-"greenhouse.io/jobs/8927812002",
 "greenhouse.io/jobs/8955802002",
-"greenhouse.io/jobs/8962812002",
-"greenhouse.io/jobs/8963051002",
-"greenhouse.io/jobs/8969975002",
-"greenhouse.io/jobs/8971522002",
-"greenhouse.io/jobs/8971836002",
-"greenhouse.io/jobs/8975329002"
+"greenhouse.io/jobs/8971522002"
 ],
 "ats:greenhouse/samsungsemiconductor": [
 "greenhouse.io/jobs/8046887003",
-"greenhouse.io/jobs/8163994003",
 "greenhouse.io/jobs/8197305003",
-"greenhouse.io/jobs/8197312003",
 "greenhouse.io/jobs/8202902003",
 "greenhouse.io/jobs/8203052003",
 "greenhouse.io/jobs/8203058003",
-"greenhouse.io/jobs/8208494003",
 "greenhouse.io/jobs/8208600003",
 "greenhouse.io/jobs/8208662003",
-"greenhouse.io/jobs/8213439003",
 "greenhouse.io/jobs/8216717003",
 "greenhouse.io/jobs/8221383003",
 "greenhouse.io/jobs/8227801003"
@@ -539,8 +407,7 @@
 "ats:greenhouse/skhynixmemorysolutionsamericainc": [
 "greenhouse.io/jobs/4387708009",
 "greenhouse.io/jobs/4402959009",
-"greenhouse.io/jobs/4504499009",
-"greenhouse.io/jobs/4531669009"
+"greenhouse.io/jobs/4504499009"
 ],
 "ats:greenhouse/spacex": [
 "greenhouse.io/jobs/8621756002",
@@ -556,9 +423,6 @@
 "ats:greenhouse/toast": [],
 "ats:greenhouse/togetherai": [
 "greenhouse.io/jobs/5238460007",
-"greenhouse.io/jobs/5238462007",
-"greenhouse.io/jobs/5238466007",
-"greenhouse.io/jobs/5238468007",
 "greenhouse.io/jobs/5271149007"
 ],
 "ats:greenhouse/towerresearchcapital": [
@@ -571,7 +435,6 @@
 "ats:greenhouse/uberfreight": [],
 "ats:greenhouse/vercel": [],
 "ats:greenhouse/verkada": [
-"greenhouse.io/jobs/5056164007",
 "greenhouse.io/jobs/5210813007",
 "greenhouse.io/jobs/5210942007",
 "greenhouse.io/jobs/5211595007",
@@ -579,9 +442,7 @@
 "greenhouse.io/jobs/5219131007"
 ],
 "ats:greenhouse/virtu": [
-"greenhouse.io/jobs/5827302002",
 "greenhouse.io/jobs/8624410002",
-"greenhouse.io/jobs/8657286002",
 "greenhouse.io/jobs/8657500002"
 ],
 "ats:greenhouse/waymo": [
@@ -593,10 +454,6 @@
 "ats:greenhouse/xtxmarketstechnologies": [],
 "ats:greenhouse/zscaler": [],
 "ats:ibm/careers": [
-"careers.ibm.com/careers/jobdetail?jobId=114600",
-"careers.ibm.com/careers/jobdetail?jobId=127921",
-"careers.ibm.com/careers/jobdetail?jobId=127925",
-"careers.ibm.com/careers/jobdetail?jobId=128509",
 "careers.ibm.com/careers/jobdetail?jobId=128790",
 "careers.ibm.com/careers/jobdetail?jobId=128797",
 "careers.ibm.com/careers/jobdetail?jobId=128815",
@@ -605,10 +462,6 @@
 "careers.ibm.com/careers/jobdetail?jobId=128824",
 "careers.ibm.com/careers/jobdetail?jobId=129628",
 "careers.ibm.com/careers/jobdetail?jobId=129906",
-"careers.ibm.com/careers/jobdetail?jobId=129909",
-"careers.ibm.com/careers/jobdetail?jobId=130023",
-"careers.ibm.com/careers/jobdetail?jobId=130074",
-"careers.ibm.com/careers/jobdetail?jobId=130088",
 "careers.ibm.com/careers/jobdetail?jobId=130092",
 "careers.ibm.com/careers/jobdetail?jobId=130094",
 "careers.ibm.com/careers/jobdetail?jobId=130103",
@@ -616,40 +469,17 @@
 "careers.ibm.com/careers/jobdetail?jobId=130876",
 "careers.ibm.com/careers/jobdetail?jobId=131135",
 "careers.ibm.com/careers/jobdetail?jobId=131207",
-"careers.ibm.com/careers/jobdetail?jobId=131592",
-"careers.ibm.com/careers/jobdetail?jobId=131809",
-"careers.ibm.com/careers/jobdetail?jobId=131901",
-"careers.ibm.com/careers/jobdetail?jobId=131910",
-"careers.ibm.com/careers/jobdetail?jobId=131916",
 "careers.ibm.com/careers/jobdetail?jobId=132407",
 "careers.ibm.com/careers/jobdetail?jobId=132416",
-"careers.ibm.com/careers/jobdetail?jobId=132423",
-"careers.ibm.com/careers/jobdetail?jobId=132430",
-"careers.ibm.com/careers/jobdetail?jobId=132431",
-"careers.ibm.com/careers/jobdetail?jobId=132432",
 "careers.ibm.com/careers/jobdetail?jobId=132433",
-"careers.ibm.com/careers/jobdetail?jobId=132533",
 "careers.ibm.com/careers/jobdetail?jobId=132569",
 "careers.ibm.com/careers/jobdetail?jobId=132699",
 "careers.ibm.com/careers/jobdetail?jobId=132704",
-"careers.ibm.com/careers/jobdetail?jobId=132708",
 "careers.ibm.com/careers/jobdetail?jobId=132776",
-"careers.ibm.com/careers/jobdetail?jobId=132810",
 "careers.ibm.com/careers/jobdetail?jobId=133127",
 "careers.ibm.com/careers/jobdetail?jobId=133146",
-"careers.ibm.com/careers/jobdetail?jobId=133470",
 "careers.ibm.com/careers/jobdetail?jobId=133504",
-"careers.ibm.com/careers/jobdetail?jobId=133667",
-"careers.ibm.com/careers/jobdetail?jobId=133798",
-"careers.ibm.com/careers/jobdetail?jobId=133909",
-"careers.ibm.com/careers/jobdetail?jobId=134106",
-"careers.ibm.com/careers/jobdetail?jobId=134130",
 "careers.ibm.com/careers/jobdetail?jobId=134486",
-"careers.ibm.com/careers/jobdetail?jobId=134615",
-"careers.ibm.com/careers/jobdetail?jobId=134618",
-"careers.ibm.com/careers/jobdetail?jobId=135171",
-"careers.ibm.com/careers/jobdetail?jobId=135996",
-"careers.ibm.com/careers/jobdetail?jobId=136426",
 "careers.ibm.com/careers/jobdetail?jobId=137086",
 "careers.ibm.com/careers/jobdetail?jobId=137095",
 "careers.ibm.com/careers/jobdetail?jobId=137106",
@@ -662,50 +492,26 @@
 ],
 "ats:jibe/careers.amd.com": [],
 "ats:jibe/careers.garmin.com": [
-"garmin.icims.com/jobs/19048",
-"garmin.icims.com/jobs/19754",
-"garmin.icims.com/jobs/19755",
 "garmin.icims.com/jobs/19848",
 "garmin.icims.com/jobs/19858",
 "garmin.icims.com/jobs/19887",
-"garmin.icims.com/jobs/19918",
 "garmin.icims.com/jobs/20080",
-"garmin.icims.com/jobs/20119",
-"garmin.icims.com/jobs/20125",
-"garmin.icims.com/jobs/20127",
 "garmin.icims.com/jobs/20129",
 "garmin.icims.com/jobs/20131",
 "garmin.icims.com/jobs/20135",
-"garmin.icims.com/jobs/20158",
 "garmin.icims.com/jobs/20255",
 "garmin.icims.com/jobs/20420",
-"garmin.icims.com/jobs/20446",
 "garmin.icims.com/jobs/21321",
-"garmin.icims.com/jobs/22448",
-"garmin.icims.com/jobs/22511",
 "garmin.icims.com/jobs/22650",
 "garmin.icims.com/jobs/23236"
 ],
 "ats:jibe/careers.se.com": [
-"se.icims.com/jobs/142432",
-"se.icims.com/jobs/145214",
-"se.icims.com/jobs/145215"
+"se.icims.com/jobs/145214"
 ],
 "ats:jibe/jobs.keysight.com": [
-"keysight.icims.com/jobs/55091",
-"keysight.icims.com/jobs/55092",
 "keysight.icims.com/jobs/55093",
-"keysight.icims.com/jobs/55095",
-"keysight.icims.com/jobs/55098",
-"keysight.icims.com/jobs/55153",
-"keysight.icims.com/jobs/55183",
-"keysight.icims.com/jobs/55190",
-"keysight.icims.com/jobs/55294",
-"keysight.icims.com/jobs/55295",
 "keysight.icims.com/jobs/56415",
-"keysight.icims.com/jobs/56432",
 "keysight.icims.com/jobs/58488",
-"keysight.icims.com/jobs/58523",
 "keysight.icims.com/jobs/58554",
 "keysight.icims.com/jobs/60402",
 "keysight.icims.com/jobs/60404"
@@ -749,21 +555,10 @@
 ],
 "ats:lever/zoox": [
 "jobs.lever.co/zoox/0168ad29-2fd8-4c91-865c-b9fff8aa30c1",
-"jobs.lever.co/zoox/0accbf9e-9b09-4733-b495-fb6dce13ba62",
-"jobs.lever.co/zoox/0bb7b3e0-d003-4c08-a00e-c21f6a697c6d",
-"jobs.lever.co/zoox/0c32245b-f51d-40d2-8e57-a0be1b744c5b",
 "jobs.lever.co/zoox/0f42ac76-3821-4805-8b59-446477d1e1db",
-"jobs.lever.co/zoox/1a41e141-7e0b-4474-b4eb-bf89032bd7a8",
-"jobs.lever.co/zoox/23867c45-d2df-4f87-86ff-244c864614cd",
-"jobs.lever.co/zoox/2e4e91c3-f127-4c5b-9291-b93b8a340a2f",
-"jobs.lever.co/zoox/442845d1-33b0-4801-a553-7fd9b806e46f",
-"jobs.lever.co/zoox/53f5297a-fe30-4e1e-ab1c-96db5b23eded",
-"jobs.lever.co/zoox/6a2a0d85-f466-4177-8236-eac6e2df2e93",
 "jobs.lever.co/zoox/85c6aec7-8da2-445d-9c4d-812365dbce97",
 "jobs.lever.co/zoox/88f6cb68-1534-44af-80db-10e43c203520",
-"jobs.lever.co/zoox/8b32157b-ab44-4078-85ea-1d8d7b747a20",
-"jobs.lever.co/zoox/9fdd6600-099c-45e3-beab-f0ec7dbc296a",
-"jobs.lever.co/zoox/f35b2447-360f-4945-8ae8-16870e8d7558"
+"jobs.lever.co/zoox/8b32157b-ab44-4078-85ea-1d8d7b747a20"
 ],
 "ats:meta/careers": [
 "metacareers.com/jobs/1079627324896327",
@@ -778,19 +573,13 @@
 ],
 "ats:oracle/ebxr.fa.us2.oraclecloud.com/CX_1": [],
 "ats:oracle/edbz.fa.us2.oraclecloud.com/CX": [
-"edbz.fa.us2.oraclecloud.com/job/25016016",
-"edbz.fa.us2.oraclecloud.com/job/25016327",
-"edbz.fa.us2.oraclecloud.com/job/25016332",
-"edbz.fa.us2.oraclecloud.com/job/25016337",
 "edbz.fa.us2.oraclecloud.com/job/25020328"
 ],
 "ats:oracle/edel.fa.us2.oraclecloud.com/CX_2001": [],
 "ats:oracle/eeho.fa.us2.oraclecloud.com/jobsexternal": [],
 "ats:oracle/egug.fa.us2.oraclecloud.com/CX_1": [],
 "ats:oracle/eofe.fa.us2.oraclecloud.com/CX_1001": [],
-"ats:oracle/hcwp.fa.us2.oraclecloud.com/CX_1": [
-"hcwp.fa.us2.oraclecloud.com/job/2016423"
-],
+"ats:oracle/hcwp.fa.us2.oraclecloud.com/CX_1": [],
 "ats:oracle/iawmqy.fa.ocs.oraclecloud.com/careers": [],
 "ats:oracle/iaziqy.fa.ocs.oraclecloud.com/CX_1": [],
 "ats:oracle/jpmc.fa.oraclecloud.com/CX_1001": [],
@@ -798,29 +587,16 @@
 "ats:radancy/jobs.intuit.com": [
 "jobs.intuit.com/job/100620927520",
 "jobs.intuit.com/job/100620927536",
-"jobs.intuit.com/job/100620927616",
-"jobs.intuit.com/job/100620927632",
-"jobs.intuit.com/job/100620927648",
-"jobs.intuit.com/job/100620927664",
-"jobs.intuit.com/job/101955844192"
+"jobs.intuit.com/job/100620927616"
 ],
 "ats:shopify/careers": [],
-"ats:smartrecruiters/aristanetworks": [
-"jobs.smartrecruiters.com/aristanetworks/744000151659973",
-"jobs.smartrecruiters.com/aristanetworks/744000160961018"
-],
+"ats:smartrecruiters/aristanetworks": [],
 "ats:smartrecruiters/boschgroup": [
 "jobs.smartrecruiters.com/boschgroup/744000165828909",
 "jobs.smartrecruiters.com/boschgroup/744000166268159"
 ],
 "ats:smartrecruiters/canva": [],
-"ats:smartrecruiters/deltaelectronics": [
-"jobs.smartrecruiters.com/deltaelectronics/744000159561129",
-"jobs.smartrecruiters.com/deltaelectronics/744000159827080",
-"jobs.smartrecruiters.com/deltaelectronics/744000161849947",
-"jobs.smartrecruiters.com/deltaelectronics/744000164520880",
-"jobs.smartrecruiters.com/deltaelectronics/744000166243155"
-],
+"ats:smartrecruiters/deltaelectronics": [],
 "ats:smartrecruiters/gdmsi": [],
 "ats:smartrecruiters/infinitequant": [
 "jobs.smartrecruiters.com/infinitequant/744000147163879",
@@ -831,40 +607,17 @@
 "jobs.smartrecruiters.com/intuitive/744000165830379"
 ],
 "ats:smartrecruiters/llnl": [
-"jobs.smartrecruiters.com/llnl/3743990016166026",
-"jobs.smartrecruiters.com/llnl/3743990016225626",
-"jobs.smartrecruiters.com/llnl/3743990016610426",
-"jobs.smartrecruiters.com/llnl/3743990016610446",
-"jobs.smartrecruiters.com/llnl/3743990016983316",
 "jobs.smartrecruiters.com/llnl/3743990016984696",
-"jobs.smartrecruiters.com/llnl/3743990016984896",
-"jobs.smartrecruiters.com/llnl/3743990016985076",
-"jobs.smartrecruiters.com/llnl/3743990016985486",
-"jobs.smartrecruiters.com/llnl/3743990016985976",
-"jobs.smartrecruiters.com/llnl/3743990016986011",
-"jobs.smartrecruiters.com/llnl/3743990016986026",
-"jobs.smartrecruiters.com/llnl/3743990017312816"
+"jobs.smartrecruiters.com/llnl/3743990016985486"
 ],
-"ats:smartrecruiters/nbcuniversal3": [
-"jobs.smartrecruiters.com/nbcuniversal3/744000163604904",
-"jobs.smartrecruiters.com/nbcuniversal3/744000163605409"
-],
+"ats:smartrecruiters/nbcuniversal3": [],
 "ats:smartrecruiters/servicenow": [],
 "ats:smartrecruiters/ubisoft2": [],
 "ats:smartrecruiters/wix2": [],
 "ats:successfactors_rss/careers.te.com": [],
 "ats:successfactors_rss/seagatecareers.com": [
-"seagatecareers.com/job/1439197700",
-"seagatecareers.com/job/1439286800",
-"seagatecareers.com/job/1448969800",
 "seagatecareers.com/job/1449487200",
-"seagatecareers.com/job/1456702100",
-"seagatecareers.com/job/1456732600",
-"seagatecareers.com/job/1456888500",
-"seagatecareers.com/job/1456933200",
-"seagatecareers.com/job/1457073900",
-"seagatecareers.com/job/1457091600",
-"seagatecareers.com/job/1457092000"
+"seagatecareers.com/job/1456732600"
 ],
 "ats:workday/adobe/external_experienced": [
 "adobe.myworkdayjobs.com/req/r172064",
@@ -992,16 +745,13 @@
 "micron.myworkdayjobs.com/req/jr115941"
 ],
 "ats:workday/monolithicpower/MPS_Careers": [
-"monolithicpower.myworkdayjobs.com/req/r-1756",
-"monolithicpower.myworkdayjobs.com/req/r-2041",
-"monolithicpower.myworkdayjobs.com/req/r-982"
+"monolithicpower.myworkdayjobs.com/req/r-1756"
 ],
 "ats:workday/ngc/northrop_grumman_external_site": [
 "ngc.myworkdayjobs.com/req/r10263029"
 ],
 "ats:workday/nvidia/NVIDIAExternalCareerSite": [
-"nvidia.myworkdayjobs.com/req/jr2028524",
-"nvidia.myworkdayjobs.com/req/jr2030436"
+"nvidia.myworkdayjobs.com/req/jr2028524"
 ],
 "ats:workday/paloaltonetworks/panwexternalcareers": [
 "paloaltonetworks.myworkdayjobs.com/req/jr-011570",
@@ -1019,21 +769,17 @@
 "ats:workday/rbc/RBCGLOBAL1": [],
 "ats:workday/salesforce/External_Career_Site": [
 "salesforce.myworkdayjobs.com/req/jr340771",
-"salesforce.myworkdayjobs.com/req/jr363252",
 "salesforce.myworkdayjobs.com/req/jr364911",
 "salesforce.myworkdayjobs.com/req/jr365111",
 "salesforce.myworkdayjobs.com/req/jr366248",
-"salesforce.myworkdayjobs.com/req/jr366655",
-"salesforce.myworkdayjobs.com/req/jr369852"
+"salesforce.myworkdayjobs.com/req/jr366655"
 ],
 "ats:workday/salesforce/Futureforce_Internships": [
 "salesforce.myworkdayjobs.com/req/jr340771",
-"salesforce.myworkdayjobs.com/req/jr363252",
 "salesforce.myworkdayjobs.com/req/jr364911",
 "salesforce.myworkdayjobs.com/req/jr365111",
 "salesforce.myworkdayjobs.com/req/jr366248",
-"salesforce.myworkdayjobs.com/req/jr366655",
-"salesforce.myworkdayjobs.com/req/jr369852"
+"salesforce.myworkdayjobs.com/req/jr366655"
 ],
 "ats:workday/sec/samsung_careers": [
 "sec.myworkdayjobs.com/req/r122018",
