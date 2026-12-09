@@ -107,7 +107,7 @@ SOURCES = [
 # as a word character, so "Co-op_Spring 2027" wouldn't match; the explicit
 # lookarounds treat anything non-alphanumeric as a boundary.
 INTERN_COOP_RE = re.compile(
-    r"(?<![a-z0-9])(intern(ship|s)?|co[-\s_]?ops?)(?![a-z0-9])", re.I
+    r"(?<![a-z0-9])(intern(?:ships?|s)?|co[-\s_]?ops?)(?![a-z0-9])", re.I
 )
 
 
@@ -1045,6 +1045,16 @@ _EIGHTFOLD_CUSTOM_HOSTS = {
     "careers.qualcomm.com",
     "jobs.ericsson.com",
 }
+_AVATURE_JOB = re.compile(r"^/careers/jobdetail/(?:[^/]+/)?(\d+)(?:/|$)")
+_RADANCY_JOB = re.compile(r"^(?:/[a-z]{2})?/job/[^/]+/[^/]+/\d+/(\d+)(?:/|$)")
+_RADANCY_HOSTS = {"jobs.intuit.com", "careers.arm.com"}
+_ATTRAX_JOB = re.compile(r"^(?:/[a-z]{2})?/jobs/(\d+)(?:/|$)")
+_ATTRAX_HOSTS = {"jobs.sap.com", "jobs.adp.com"}
+_SFRMK_JOB = re.compile(r"^/job/[^/]+/(\d+)(?:/|$)")
+_SFRMK_HOSTS = {"seagatecareers.com", "careers.te.com"}
+_META_JOB = re.compile(r"^/(?:jobs|profile/job_details)/(\d+)(?:/|$)")
+_SHOPIFY_JOB = re.compile(r"^/careers/[^/]+_([0-9a-f-]{36})(?:/|$)")
+_TESLA_JOB = re.compile(r"^/careers/search/job/(?:[^/]+-)?(\d+)(?:/|$)")
 
 
 _ICIMS_PREFIX_RE = re.compile(
@@ -1052,8 +1062,28 @@ _ICIMS_PREFIX_RE = re.compile(
     r"(?:careers?(?:us|coopinternen)?|jobs)[-_]"
 )
 _CUSTOM_CAREERS_HOST_RE = re.compile(
-    r"^(?:careers|career|jobs|apply)\.([a-z0-9-]+)\.(?:com|org|net|edu|io|co)$"
+    r"^(?:careers|career|jobs|apply)\.(?:[a-z0-9-]+\.)*([a-z0-9-]+)\.(?:com|org|net|edu|io|co|ca|energy)$"
 )
+# Custom company domains known to serve an iCIMS/JibeApply career site at
+# /jobs/<id> even when a job list omits ?icims=1 (e.g. vanshb03 linking
+# careers.viasat.com/jobs/10907?lang=en-us while speedyapply links
+# careers-viasat.icims.com/jobs/10907/job).
+_ICIMS_CUSTOM_HOSTS = {
+    "careers.amd.com",
+    "careers.garmin.com",
+    "careers.ice.com",
+    "careers.jhuapl.edu",
+    "careers.keysight.com",
+    "careers.kpmg.ca",
+    "careers.na.panasonic.com",
+    "careers.se.com",
+    "careers.sig.com",
+    "careers.viasat.com",
+    "jobs.ajg.com",
+    "jobs.aon.com",
+    "jobs.constellationenergy.com",
+    "jobs.keysight.com",
+}
 
 
 def _icims_tenant(host: str) -> str | None:
@@ -1104,7 +1134,19 @@ def _canonical_job_path(host: str, path: str, query: dict,
         if req and tenant and not tenant.startswith("wd"):
             return f"{tenant}.myworkdayjobs.com", f"/req/{req}", {}
         return host, path, query
-    if host.endswith(".icims.com") or one.get("icims") == "1" or host.endswith(".jibeapply.com"):
+    is_custom_icims = (
+        host in _ICIMS_CUSTOM_HOSTS
+        or (
+            bool(_CUSTOM_CAREERS_HOST_RE.match(host))
+            and any(k in one for k in ("iis", "iisn", "jr_id"))
+        )
+    )
+    if (
+        host.endswith(".icims.com")
+        or one.get("icims") == "1"
+        or host.endswith(".jibeapply.com")
+        or is_custom_icims
+    ):
         m = _ICIMS_JOB.match(path)
         if m:
             tenant = _icims_tenant(host)
@@ -1145,6 +1187,34 @@ def _canonical_job_path(host: str, path: str, query: dict,
         pid = m.group(1) if m else (one.get("pid") if path == "/careers" else None)
         if pid and pid.isdigit():
             return host, f"/careers/job/{pid}", {}
+    if host.endswith(".avature.net") or host.startswith("avature."):
+        m = _AVATURE_JOB.match(path)
+        if m:
+            return host, f"/careers/jobdetail/{m.group(1)}", {}
+    if host in _RADANCY_HOSTS:
+        m = _RADANCY_JOB.match(path)
+        if m:
+            return host, f"/job/{m.group(1)}", {}
+    if host in _ATTRAX_HOSTS:
+        m = _ATTRAX_JOB.match(path)
+        if m:
+            return host, f"/jobs/{m.group(1)}", {}
+    if host in _SFRMK_HOSTS:
+        m = _SFRMK_JOB.match(path)
+        if m:
+            return host, f"/job/{m.group(1)}", {}
+    if host == "metacareers.com":
+        m = _META_JOB.match(path)
+        if m:
+            return host, f"/jobs/{m.group(1)}", {}
+    if host == "shopify.com":
+        m = _SHOPIFY_JOB.match(path)
+        if m:
+            return host, f"/careers/{m.group(1)}", {}
+    if host == "tesla.com":
+        m = _TESLA_JOB.match(path)
+        if m:
+            return host, f"/careers/search/job/{m.group(1)}", {}
     return host, path, query
 
 

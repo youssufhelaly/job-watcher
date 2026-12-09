@@ -3,18 +3,28 @@
 ats_sources.py
 
 Direct public-JSON / server-rendered ATS poller for a curated company
-watchlist (ats_watchlist.json). Supports eleven unauthenticated sources:
-  - greenhouse      (boards-api.greenhouse.io)
-  - ashby           (api.ashbyhq.com)
-  - lever           (api.lever.co)
-  - workday         (*.myworkdayjobs.com/wday/cxs/...)
-  - amazon          (www.amazon.jobs/en/search.json)
-  - google          (www.google.com/about/careers/applications/jobs/results/)
-  - eightfold_pcsx  (Microsoft, Qualcomm, Morgan Stanley, Ericsson, etc.)
-  - eightfold_v2    (Netflix)
-  - smartrecruiters (api.smartrecruiters.com/v1/companies/{slug}/postings)
-  - oracle          (*.oraclecloud.com/hcmRestApi/.../recruitingCEJobRequisitions)
-  - deshaw          (www.deshaw.com/careers/internships __NEXT_DATA__)
+watchlist (ats_watchlist.json). Supports twenty-one unauthenticated sources:
+  - greenhouse         (boards-api.greenhouse.io)
+  - ashby              (api.ashbyhq.com)
+  - lever              (api.lever.co)
+  - workday            (*.myworkdayjobs.com/wday/cxs/...)
+  - amazon             (www.amazon.jobs/en/search.json)
+  - google             (www.google.com/about/careers/applications/jobs/results/)
+  - eightfold_pcsx     (Microsoft, Qualcomm, Lam Research, MercadoLibre, etc.)
+  - eightfold_v2       (Netflix)
+  - smartrecruiters    (api.smartrecruiters.com/v1/companies/{slug}/postings)
+  - oracle             (*.oraclecloud.com/hcmRestApi/.../recruitingCEJobRequisitions)
+  - deshaw             (www.deshaw.com/careers/internships __NEXT_DATA__)
+  - jibe               (iCIMS Jibe JSON API: AMD, Garmin, Keysight, Schneider)
+  - radancy            (Radancy/TalentBrew HTML: Intuit, Arm Holdings)
+  - avature            (Avature SearchJobs HTML: Synopsys, Sandisk)
+  - attrax             (Attrax /en/jobs/ HTML: SAP, ADP)
+  - successfactors_rss (SAP SuccessFactors RMK RSS: Seagate, TE Connectivity)
+  - apple              (jobs.apple.com/api/v1/search with CSRF token)
+  - meta               (metacareers.com/graphql with self-healing doc_id)
+  - ibm                (www-api.ibm.com/search/api/v2 Elasticsearch API)
+  - shopify            (www.shopify.com/careers/search server-rendered HTML)
+  - tesla              (www.tesla.com/cua-api/apps/careers/state via Chrome TLS/H2)
 
 Each adapter returns normalized row dicts matching check_jobs.py's shape
 (cells=[company, role, location, age], link, key, sig), so every posting
@@ -31,11 +41,14 @@ import re
 import sys
 import threading
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, quote, urlencode, urlparse
+from urllib.parse import parse_qs, quote, urlencode, urljoin, urlparse
 
+from bs4 import BeautifulSoup
 import requests
 
 ATS_REPO_ID = "direct-ats"
@@ -109,11 +122,12 @@ _USER_AGENT = (
 _VALID_SLUG_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 _VALID_HOST_RE = re.compile(r"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 _VALID_WD_RE = re.compile(r"^wd\d+$")
+_VALID_PATH_RE = re.compile(r"^/[A-Za-z0-9._/%-]*$")
 
-# Matches intern / co-op on non-alphanumeric boundaries so "International",
-# "Internal", and "Cooperative" never false-match.
+# Matches intern / internship(s) / co-op on non-alphanumeric boundaries so
+# "International", "Internal", and "Cooperative" never false-match.
 _INTERN_COOP_RE = re.compile(
-    r"(?<![a-z0-9])(intern(ship|s)?|co[-\s_]?ops?)(?![a-z0-9])", re.I
+    r"(?<![a-z0-9])(intern(?:ships?|s)?|co[-\s_]?ops?)(?![a-z0-9])", re.I
 )
 
 # Google's INTERN_AND_APPRENTICE listings also use "Student Researcher" and
@@ -158,7 +172,7 @@ _STRONG_TECH_TITLE_RE = re.compile(
 _BROAD_TECH_TITLE_RE = re.compile(
     r"(?<![a-z0-9])("
     r"research|tech|technology|computing|computer|platform|infra|web|"
-    r"automation|electrical|mechanical|aerospace|propulsion|simulation|"
+    r"automation|electrical|aerospace|propulsion|simulation|"
     r"modeling|modelling|math(?:ematics)?|statistics|statistical|econometrics|"
     r"speech|audio|vision|science|scientist|analyst|design|product|"
     r"it\s+intern|it\s+co-?op|it\s+summer|digital\s+technology"
@@ -166,7 +180,8 @@ _BROAD_TECH_TITLE_RE = re.compile(
     re.I,
 )
 
-# Explicitly non-technical intern tracks common on broad company ATS boards.
+# Explicitly non-technical and non-computing physical/industrial engineering
+# intern tracks common on broad company ATS boards (e.g. ASML, Bosch, RTX).
 _NON_TECH_TITLE_RE = re.compile(
     r"(?<![a-z0-9])("
     r"legal|counsel|attorney|paralegal|compliance|regulatory|"
@@ -194,25 +209,33 @@ _NON_TECH_TITLE_RE = re.compile(
     r"deal\s+desk|go-to-market|gtm|partnerships|alliances|channel\s+partner|"
     r"studio\s+operations|production\s+assistant|art\s+intern|animation\s+intern|"
     r"brand\s+design|visual\s+design|creative\s+intern|copy\s+intern|"
-    r"trust\s+and\s+safety\s+policy|content\s+moderation|venture\s+studio"
+    r"trust\s+and\s+safety\s+policy|content\s+moderation|venture\s+studio|"
+    r"mechanical|thermal|manufacturing|industrialization|industrial\s+eng\w*|"
+    r"process\s+eng\w*|field\s+service|factory\s+quality|quality\s+eng\w*|"
+    r"design\s+assurance|supplier\s+(?:quality|industrialization|eng\w*)|"
+    r"optical\s+alignment|metrology|chemical\s+eng\w*|civil\s+eng\w*|"
+    r"structural\s+eng\w*|materials\s+eng\w*|packaging\s+eng\w*|"
+    r"environmental\s+eng\w*|hvac|placemaking"
     r")(?![a-z0-9])",
     re.I,
 )
 
-# Narrow strong-engineering rescue: if a title matches _NON_TECH_TITLE_RE
-# (e.g. "Software Engineer Intern - Sales Tools" or "Data Engineer Intern,
-# Finance"), only a core engineering/science/quant role rescues it -- NOT
-# "Product Marketing Intern" or "Sales Operations Analyst Intern".
+# Narrow strong-computing rescue: if a title matches _NON_TECH_TITLE_RE
+# (e.g. "Software Engineer Intern - Sales Tools", "Data Science - Supply Chain",
+# or "Software Quality Assurance Engineer"), only an explicit computing/AI/
+# data/quant/hardware/embedded/security role rescues it -- NEVER bare
+# "engineer"/"engineering" (which would otherwise rescue "Mechanical Engineer",
+# "Process Engineer", "Factory Quality Engineer", or "Sales Engineering").
 _RESCUE_TECH_TITLE_RE = re.compile(
     r"(?<![a-z0-9])("
-    r"software|swe|sde|engineer|engineering|developer|programmer|"
-    r"machine\s+learning|deep\s+learning|ml|ai|nlp|llm|computer\s+vision|"
+    r"software|swe|sde|developer|programmer|"
+    r"machine\s+learning|deep\s+learning|ml|ai|nlp|llm|computer\s+vision|genai|"
     r"data\s+scien\w*|data\s+engin\w*|applied\s+scien\w*|research\s+scien\w*|"
     r"quant(?:itative)?|trader|trading|hardware|embedded|firmware|silicon|"
     r"asic|fpga|vlsi|rtl|robotics|autonomy|security|cybersecurity|infosec|"
     r"appsec|cryptography|devops|sre|site\s+reliability|backend|back-end|"
     r"frontend|front-end|full[\s-]?stack|mobile|ios|android|compiler|kernel|"
-    r"gpu|cpu|cuda|sdet|infrastructure|distributed\s+systems|"
+    r"gpu|cpu|cuda|sdet|infrastructure|distributed\s+systems|cloud|"
     r"solutions\s+architect|forward\s+deployed|systems\s+architect"
     r")(?![a-z0-9])",
     re.I,
@@ -262,6 +285,16 @@ _ATS_DISPLAY_NAMES = {
     "smartrecruiters": "SmartRecruiters",
     "oracle": "Oracle",
     "deshaw": "D. E. Shaw",
+    "jibe": "iCIMS Jibe",
+    "radancy": "Radancy",
+    "avature": "Avature",
+    "attrax": "Attrax",
+    "successfactors_rss": "SuccessFactors",
+    "apple": "Apple",
+    "meta": "Meta",
+    "ibm": "IBM",
+    "shopify": "Shopify",
+    "tesla": "Tesla",
 }
 
 
@@ -306,6 +339,13 @@ def load_watchlist(path: Path = WATCHLIST_FILE) -> list[dict[str, Any]]:
                     or not host.endswith(".oraclecloud.com")
                     or not site or not _VALID_SLUG_RE.match(site)):
                 continue
+        elif ats in ("jibe", "radancy", "avature", "attrax", "successfactors_rss"):
+            host = str(item.get("host") or "").strip().lower()
+            if not host or not _VALID_HOST_RE.match(host):
+                continue
+            search_path = str(item.get("path") or "").strip()
+            if search_path and not _VALID_PATH_RE.match(search_path):
+                continue
         valid.append(item)
     return valid
 
@@ -329,10 +369,22 @@ def ats_source_id(entry: dict[str, Any]) -> str:
         return "ats:google/careers"
     if ats == "deshaw":
         return "ats:deshaw/internships"
+    if ats == "apple":
+        return "ats:apple/careers"
+    if ats == "meta":
+        return "ats:meta/careers"
+    if ats == "ibm":
+        return "ats:ibm/careers"
+    if ats == "shopify":
+        return "ats:shopify/careers"
+    if ats == "tesla":
+        return "ats:tesla/careers"
     if ats in ("eightfold_pcsx", "eightfold_v2"):
         return f"ats:eightfold/{entry['domain'].lower()}"
     if ats == "oracle":
         return f"ats:oracle/{entry['host'].lower()}/{entry['site']}"
+    if ats in ("jibe", "radancy", "avature", "attrax", "successfactors_rss"):
+        return f"ats:{ats}/{entry['host'].lower()}"
     return f"ats:{ats}/{entry['slug'].lower()}"
 
 
@@ -430,9 +482,10 @@ def _parse_workday_age(posted_on: Any) -> str:
 
 def _parse_date_age(posted_date: Any, now: datetime) -> str:
     text = " ".join(str(posted_date or "").split())
+    text = re.sub(r"^posted(?:\s+on)?\s*:?\s*", "", text, flags=re.I)
     if not text:
         return ""
-    for fmt in ("%Y-%m-%d", "%B %d, %Y", "%b %d, %Y"):
+    for fmt in ("%Y-%m-%d", "%B %d, %Y", "%b %d, %Y", "%d-%b-%Y", "%m/%d/%Y"):
         try:
             d = datetime.strptime(text, fmt).date()
             days = max(0, (now.date() - d).days)
@@ -440,6 +493,16 @@ def _parse_date_age(posted_date: Any, now: datetime) -> str:
         except ValueError:
             continue
     return ""
+
+
+def _parse_rfc2822_age(pub_date: Any, now: datetime) -> str:
+    if not isinstance(pub_date, str) or not pub_date.strip():
+        return ""
+    try:
+        dt = parsedate_to_datetime(pub_date.strip())
+    except (TypeError, ValueError):
+        return ""
+    return _age_str_from_dt(dt, now)
 
 
 # Kept as an alias for callers/tests expecting the original name.
@@ -467,12 +530,21 @@ def _workday_lock(cluster: str) -> threading.Lock:
 
 def _request_with_retry(session: requests.Session, url: str, *,
                         post_body: dict[str, Any] | None = None,
+                        form_data: dict[str, Any] | None = None,
                         params: Any = None,
+                        headers: dict[str, str] | None = None,
                         wd_cluster: str | None = None) -> requests.Response:
     """Execute GET/POST with one polite retry on transient network/5xx/429."""
     breaker = _ACTIVE_WD_BREAKER if wd_cluster else None
     if wd_cluster and breaker and breaker.is_tripped(wd_cluster):
         raise RateLimitError(f"Workday {wd_cluster} throttled on this runner IP")
+
+    def _send() -> requests.Response:
+        if post_body is not None:
+            return session.post(url, json=post_body, headers=headers, timeout=ATS_TIMEOUT)
+        if form_data is not None:
+            return session.post(url, data=form_data, headers=headers, timeout=ATS_TIMEOUT)
+        return session.get(url, params=params, headers=headers, timeout=ATS_TIMEOUT)
 
     last_err: Exception | None = None
     interval = (
@@ -491,17 +563,9 @@ def _request_with_retry(session: requests.Session, url: str, *,
                     if wait > 0:
                         time.sleep(wait)
                     _WORKDAY_CLUSTER_LAST[wd_cluster] = time.monotonic()
-                    resp = (
-                        session.post(url, json=post_body, timeout=ATS_TIMEOUT)
-                        if post_body is not None
-                        else session.get(url, params=params, timeout=ATS_TIMEOUT)
-                    )
+                    resp = _send()
             else:
-                resp = (
-                    session.post(url, json=post_body, timeout=ATS_TIMEOUT)
-                    if post_body is not None
-                    else session.get(url, params=params, timeout=ATS_TIMEOUT)
-                )
+                resp = _send()
             if resp.status_code == 429:
                 if wd_cluster and breaker:
                     already_hot = breaker.has_seen_429(wd_cluster)
@@ -538,10 +602,13 @@ def _request_with_retry(session: requests.Session, url: str, *,
 
 def _get_json(session: requests.Session, url: str, *,
               post_body: dict[str, Any] | None = None,
+              form_data: dict[str, Any] | None = None,
               params: Any = None,
+              headers: dict[str, str] | None = None,
               wd_cluster: str | None = None) -> Any:
     resp = _request_with_retry(
-        session, url, post_body=post_body, params=params, wd_cluster=wd_cluster
+        session, url, post_body=post_body, form_data=form_data,
+        params=params, headers=headers, wd_cluster=wd_cluster,
     )
     return resp.json()
 
@@ -1263,6 +1330,737 @@ def _fetch_deshaw(session: requests.Session, entry: dict[str, Any],
     return rows
 
 
+_META_DEFAULT_DOC_ID = "40084319704492118"
+_META_LSD_RE = re.compile(r'"LSD",\[\],\{"token":"([^"]+)"\}')
+_META_JS_URL_RE = re.compile(
+    r"https://static\.xx\.fbcdn\.net/rsrc\.php/[A-Za-z0-9._/%?=&-]+\.js(?:\?[A-Za-z0-9._/%?=&-]*)?"
+)
+_META_DOC_ID_RES = (
+    re.compile(r'CareersJobSearchResultsDataQuery[^"]{0,40}"[^0-9]{0,80}(\d{15,20})'),
+    re.compile(r'id:"(\d{15,20})"[^}]{0,120}name:"CareersJobSearchResultsDataQuery"'),
+)
+_SHOPIFY_JOB_HREF_RE = re.compile(r"^/careers/[^/?#]+_[0-9a-f-]{36}$", re.I)
+_SFRSS_TRAILING_LOC_RE = re.compile(r"^(.*?)\s*\(([^()]*,[^()]*)\)\s*$")
+_XML_DANGEROUS_RE = re.compile(r"<!(?:DOCTYPE|ENTITY)\b", re.I)
+
+
+def _fetch_jibe(session: requests.Session, entry: dict[str, Any],
+                now: datetime) -> list[dict[str, Any]]:
+    host = entry["host"].strip().lower()
+    company = entry["company"]
+    api_url = f"https://{host}/api/jobs"
+    data = _get_json(
+        session,
+        api_url,
+        params={
+            "keywords": "intern",
+            "limit": 50,
+            "sortBy": "posted_date",
+            "descending": "true",
+        },
+    )
+    jobs = data.get("jobs") if isinstance(data, dict) else None
+    if not isinstance(jobs, list):
+        raise ValueError(f"unexpected Jibe payload for {host}")
+
+    rows: list[dict[str, Any]] = []
+    for item in jobs:
+        if not isinstance(item, dict):
+            continue
+        d = item.get("data") if isinstance(item.get("data"), dict) else item
+        title = str(d.get("title") or "").strip()
+        if not title or not _INTERN_COOP_RE.search(title):
+            continue
+        raw_cats = d.get("categories")
+        if isinstance(raw_cats, list):
+            dept = ", ".join(
+                str(c.get("name") or "").strip()
+                for c in raw_cats
+                if isinstance(c, dict) and c.get("name")
+            )
+        else:
+            dept = str(d.get("category") or "").strip()
+        if not is_tech_intern_role(title, dept):
+            continue
+
+        req_id = str(d.get("slug") or d.get("req_id") or "").strip()
+        canonical_url = _valid_https_url(str(d.get("canonical_url") or ""))
+        if req_id and re.match(r"^[A-Za-z0-9._-]+$", req_id):
+            link = _valid_https_url(f"https://{host}/jobs/{req_id}")
+        else:
+            link = canonical_url or _valid_https_url(str(d.get("apply_url") or ""))
+        if not link:
+            continue
+
+        location = str(d.get("full_location") or d.get("short_location") or "").strip()
+        if not location:
+            parts = [str(d.get(k) or "").strip() for k in ("city", "state", "country")]
+            location = ", ".join(p for p in parts if p)
+        age = _parse_iso_age(d.get("posted_date") or d.get("create_date"), now)
+        rows.append(_make_raw_row(company, title, location, age, link))
+    return rows
+
+
+def _fetch_radancy(session: requests.Session, entry: dict[str, Any],
+                   now: datetime) -> list[dict[str, Any]]:
+    host = entry["host"].strip().lower()
+    path = str(entry.get("path") or "/search-jobs/intern").strip()
+    company = entry["company"]
+    base_url = f"https://{host}"
+    resp = _request_with_retry(
+        session,
+        f"{base_url}{path}",
+        headers={
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+        },
+    )
+    soup = BeautifulSoup(resp.text, "html.parser")
+    cards = soup.select("#search-results-list ul li")
+    if not cards:
+        cards = soup.select("li.job-card, li[data-job-id]")
+
+    rows: list[dict[str, Any]] = []
+    seen_links: set[str] = set()
+    for card in cards:
+        anchor = card.select_one("a[data-job-id], a[href*='/job/']")
+        if not anchor or not anchor.get("href"):
+            continue
+        h2 = anchor.select_one("h2, h3") or card.select_one("h2, h3")
+        title = (h2.get_text(" ", strip=True) if h2 else anchor.get_text(" ", strip=True)).strip()
+        if not title or not _INTERN_COOP_RE.search(title):
+            continue
+
+        cat_el = card.select_one(".category")
+        dept = str(card.get("data-category") or (cat_el.get_text(" ", strip=True) if cat_el else "")).strip()
+        if not is_tech_intern_role(title, dept):
+            continue
+
+        link = _valid_https_url(urljoin(f"{base_url}/", str(anchor["href"]).strip()))
+        if not link or link in seen_links:
+            continue
+        seen_links.add(link)
+
+        loc_el = card.select_one(".job-location, .location")
+        location = loc_el.get_text(" ", strip=True) if loc_el else ""
+        date_el = card.select_one(".job-date-posted, time")
+        age = _parse_date_age(date_el.get_text(" ", strip=True), now) if date_el else ""
+        rows.append(_make_raw_row(company, title, location, age, link))
+    return rows
+
+
+def _fetch_avature(session: requests.Session, entry: dict[str, Any],
+                   now: datetime) -> list[dict[str, Any]]:
+    host = entry["host"].strip().lower()
+    path = str(entry.get("path") or "/careers/SearchJobs/intern").strip()
+    company = entry["company"]
+    base_url = f"https://{host}"
+    resp = _request_with_retry(
+        session,
+        f"{base_url}{path}",
+        params={"jobRecordsPerPage": 30, "jobOffset": 0},
+        headers={
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+        },
+    )
+    soup = BeautifulSoup(resp.text, "html.parser")
+    articles = soup.select("article.article--result")
+
+    rows: list[dict[str, Any]] = []
+    seen_links: set[str] = set()
+    for art in articles:
+        anchor = art.select_one("h3 a[href*='JobDetail'], a[href*='JobDetail']")
+        if not anchor or not anchor.get("href"):
+            continue
+        title = " ".join(anchor.get_text(" ", strip=True).split())
+        if not title or not _INTERN_COOP_RE.search(title):
+            continue
+        if not is_tech_intern_role(title):
+            continue
+
+        raw_href = str(anchor["href"]).strip()
+        link = _valid_https_url(urljoin(f"{base_url}/", raw_href))
+        if not link or link in seen_links:
+            continue
+        seen_links.add(link)
+
+        loc_el = art.select_one(".list-item-location, .list-item-city")
+        location = loc_el.get_text(" ", strip=True) if loc_el else ""
+        if not location:
+            for sp in art.select(".article__header__text__subtitle span"):
+                classes = " ".join(sp.get("class") or [])
+                if any(skip in classes for skip in ("jobId", "hireType", "posted", "separator")):
+                    continue
+                txt = sp.get_text(" ", strip=True)
+                if txt and txt not in ("•", "-", "|"):
+                    location = txt
+                    break
+
+        posted_el = art.select_one(".list-item-posted")
+        age = _parse_date_age(posted_el.get_text(" ", strip=True), now) if posted_el else ""
+        rows.append(_make_raw_row(company, title, location, age, link))
+    return rows
+
+
+def _fetch_attrax(session: requests.Session, entry: dict[str, Any],
+                  now: datetime) -> list[dict[str, Any]]:
+    host = entry["host"].strip().lower()
+    path = str(entry.get("path") or "/en/jobs/").strip()
+    company = entry["company"]
+    base_url = f"https://{host}"
+    resp = _request_with_retry(
+        session,
+        f"{base_url}{path}",
+        params={"search": "intern", "orderby": "date"},
+        headers={
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+        },
+    )
+    soup = BeautifulSoup(resp.text, "html.parser")
+    cards = soup.select(".card-job")
+
+    rows: list[dict[str, Any]] = []
+    seen_links: set[str] = set()
+    for card in cards:
+        anchor = card.select_one("h2 a[href*='/jobs/'], a[href*='/jobs/']")
+        if not anchor or not anchor.get("href"):
+            continue
+        title = " ".join(anchor.get_text(" ", strip=True).split())
+        if not title or not _INTERN_COOP_RE.search(title):
+            continue
+
+        location = ""
+        dept = ""
+        loc_el = card.select_one(".job-meta-location")
+        if loc_el:
+            location = loc_el.get_text(" ", strip=True)
+        for li in card.select("li"):
+            txt = " ".join(li.get_text(" ", strip=True).split())
+            low = txt.lower()
+            if not location and low.startswith("locations"):
+                location = re.sub(r"^locations?\s*:\s*", "", txt, flags=re.I).strip()
+            elif not dept and (low.startswith("teams") or low.startswith("department")):
+                dept = re.sub(r"^(?:teams?|department)\s*:\s*", "", txt, flags=re.I).strip()
+
+        if not is_tech_intern_role(title, dept):
+            continue
+
+        link = _valid_https_url(urljoin(f"{base_url}/", str(anchor["href"]).strip()))
+        if not link or link in seen_links:
+            continue
+        seen_links.add(link)
+
+        age = ""
+        time_el = card.select_one("time")
+        if time_el:
+            dt_attr = str(time_el.get("datetime") or "").strip()
+            age = _parse_iso_age(dt_attr, now) or _parse_date_age(dt_attr, now) or _parse_date_age(time_el.get_text(" ", strip=True), now)
+        rows.append(_make_raw_row(company, title, location, age, link))
+    return rows
+
+
+def _fetch_successfactors_rss(session: requests.Session, entry: dict[str, Any],
+                              now: datetime) -> list[dict[str, Any]]:
+    host = entry["host"].strip().lower()
+    path = str(entry.get("path") or "/services/rss/job/").strip()
+    company = entry["company"]
+    resp = _request_with_retry(
+        session,
+        f"https://{host}{path}",
+        params={"keywords": "intern"},
+        headers={"Accept": "application/rss+xml, application/xml, text/xml;q=0.9,*/*;q=0.8"},
+    )
+    xml_text = resp.text or ""
+    if _XML_DANGEROUS_RE.search(xml_text):
+        raise ValueError(f"disallowed XML declaration in SuccessFactors RSS from {host}")
+    root = ET.fromstring(xml_text)
+
+    rows: list[dict[str, Any]] = []
+    for item in root.findall(".//item"):
+        raw_title = " ".join((item.findtext("title") or "").split())
+        if not raw_title or not _INTERN_COOP_RE.search(raw_title):
+            continue
+        location = ""
+        title = raw_title
+        m = _SFRSS_TRAILING_LOC_RE.match(raw_title)
+        if m:
+            title = m.group(1).strip()
+            location = m.group(2).strip()
+        if not title or not is_tech_intern_role(title):
+            continue
+
+        raw_link = (item.findtext("link") or "").strip()
+        parsed_link = urlparse(raw_link)
+        clean_link = f"{parsed_link.scheme}://{parsed_link.netloc}{parsed_link.path}" if parsed_link.scheme else ""
+        link = _valid_https_url(clean_link)
+        if not link:
+            continue
+
+        age = _parse_rfc2822_age(item.findtext("pubDate"), now)
+        rows.append(_make_raw_row(company, title, location, age, link))
+    return rows
+
+
+def _fetch_apple(session: requests.Session, entry: dict[str, Any],
+                 now: datetime) -> list[dict[str, Any]]:
+    company = entry["company"]
+    csrf_resp = _request_with_retry(
+        session,
+        "https://jobs.apple.com/api/v1/CSRFToken",
+        headers={"Referer": "https://jobs.apple.com/en-us/search"},
+    )
+    csrf = csrf_resp.headers.get("x-apple-csrf-token")
+    if not csrf:
+        raise ValueError("missing x-apple-csrf-token from jobs.apple.com")
+
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Origin": "https://jobs.apple.com",
+        "Referer": "https://jobs.apple.com/en-us/search",
+        "x-apple-csrf-token": csrf,
+    }
+    rows: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for page in range(1, 4):
+        data = _get_json(
+            session,
+            "https://jobs.apple.com/api/v1/search",
+            post_body={
+                "query": "",
+                "filters": {
+                    "teams": [{"team": "teamsAndSubTeams-STDNT", "subTeam": "subTeam-INTRN"}],
+                    "locations": ["postLocation-USA", "postLocation-CANC"],
+                },
+                "page": page,
+                "locale": "en-us",
+                "sort": "newest",
+                "format": {"longDate": "MMMM D, YYYY", "mediumDate": "MMM D, YYYY"},
+            },
+            headers=headers,
+        )
+        res = data.get("res") if isinstance(data, dict) else None
+        results = res.get("searchResults") if isinstance(res, dict) else None
+        if not isinstance(results, list):
+            if page == 1:
+                raise ValueError("unexpected Apple /api/v1/search payload")
+            break
+        if not results:
+            break
+
+        for item in results:
+            if not isinstance(item, dict):
+                continue
+            pid = str(item.get("positionId") or "").strip()
+            if not pid or pid in seen_ids:
+                continue
+            seen_ids.add(pid)
+            title = str(item.get("postingTitle") or "").strip()
+            if not title or not _INTERN_COOP_RE.search(title):
+                continue
+            team_obj = item.get("team")
+            dept = str(team_obj.get("teamName") or "").strip() if isinstance(team_obj, dict) else ""
+            if not is_tech_intern_role(title, dept):
+                continue
+
+            locs: list[str] = []
+            for loc in (item.get("locations") or [])[:4]:
+                if not isinstance(loc, dict):
+                    continue
+                parts = [
+                    str(loc.get(k) or "").strip()
+                    for k in ("city", "stateProvince", "countryName")
+                ]
+                loc_str = ", ".join(p for p in parts if p) or str(loc.get("name") or "").strip()
+                if loc_str and loc_str not in locs:
+                    locs.append(loc_str)
+            location = " | ".join(locs)
+            age = (
+                _parse_iso_age(item.get("postDateInGMT"), now)
+                or _parse_date_age(item.get("postingDate"), now)
+            )
+            link = f"https://jobs.apple.com/en-us/details/{quote(pid, safe='')}"
+            rows.append(_make_raw_row(company, title, location, age, link))
+
+        if len(results) < 20:
+            break
+    return rows
+
+
+def _discover_meta_doc_id(session: requests.Session, html: str) -> str | None:
+    """Fallback scanner when Meta rotates CareersJobSearchResultsDataQuery's doc_id."""
+    js_urls = sorted(set(_META_JS_URL_RE.findall(html)))
+    for js_url in js_urls[:25]:
+        if urlparse(js_url).netloc.lower() != "static.xx.fbcdn.net":
+            continue
+        try:
+            resp = session.get(js_url, timeout=10)
+            if resp.status_code != 200 or "CareersJobSearchResultsDataQuery" not in resp.text:
+                continue
+            for pat in _META_DOC_ID_RES:
+                m = pat.search(resp.text)
+                if m:
+                    return m.group(1)
+        except requests.RequestException:
+            continue
+    return None
+
+
+def _fetch_meta(session: requests.Session, entry: dict[str, Any],
+                now: datetime) -> list[dict[str, Any]]:
+    del now  # Meta GraphQL results carry no posting date; snapshot diff detects new IDs.
+    company = entry["company"]
+    page_resp = _request_with_retry(
+        session,
+        "https://www.metacareers.com/jobs?q=intern",
+        headers={
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Sec-Fetch-Dest": "document",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "none",
+            "Sec-Fetch-User": "?1",
+        },
+    )
+    m_lsd = _META_LSD_RE.search(page_resp.text)
+    if not m_lsd:
+        raise ValueError("could not extract LSD token from metacareers.com")
+    lsd = m_lsd.group(1)
+
+    variables = json.dumps({
+        "search_input": {
+            "q": "intern",
+            "divisions": [],
+            "offices": [],
+            "roles": [],
+            "leadership_levels": [],
+            "saved_jobs": [],
+            "saved_searches": [],
+            "sub_teams": [],
+            "teams": [],
+            "is_leadership": False,
+            "is_remote_only": False,
+            "sort_by_new": True,
+            "results_per_page": None,
+        }
+    })
+    gql_headers = {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-FB-LSD": lsd,
+        "X-FB-Friendly-Name": "CareersJobSearchResultsDataQuery",
+        "Origin": "https://www.metacareers.com",
+        "Referer": "https://www.metacareers.com/jobs?q=intern",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-origin",
+    }
+
+    def _query(doc_id: str) -> list[dict[str, Any]] | None:
+        payload = _get_json(
+            session,
+            "https://www.metacareers.com/graphql",
+            form_data={
+                "lsd": lsd,
+                "fb_api_caller_class": "RelayModern",
+                "fb_api_req_friendly_name": "CareersJobSearchResultsDataQuery",
+                "variables": variables,
+                "doc_id": doc_id,
+            },
+            headers=gql_headers,
+        )
+        root = payload.get("data") if isinstance(payload, dict) else None
+        box = root.get("job_search_with_featured_jobs_v2") if isinstance(root, dict) else None
+        jobs = box.get("all_jobs") if isinstance(box, dict) else None
+        return jobs if isinstance(jobs, list) else None
+
+    all_jobs = _query(_META_DEFAULT_DOC_ID)
+    if all_jobs is None:
+        fresh_doc_id = _discover_meta_doc_id(session, page_resp.text)
+        if not fresh_doc_id or fresh_doc_id == _META_DEFAULT_DOC_ID:
+            raise ValueError("unexpected Meta GraphQL payload (doc_id may have rotated)")
+        all_jobs = _query(fresh_doc_id)
+        if all_jobs is None:
+            raise ValueError("Meta GraphQL retry with discovered doc_id failed")
+
+    rows: list[dict[str, Any]] = []
+    for job in all_jobs:
+        if not isinstance(job, dict):
+            continue
+        jid = str(job.get("id") or "").strip()
+        title = str(job.get("title") or "").strip()
+        if not jid or not title or not _INTERN_COOP_RE.search(title):
+            continue
+        teams = [str(x) for x in (job.get("teams") or []) if x]
+        sub_teams = [str(x) for x in (job.get("sub_teams") or []) if x]
+        dept = ", ".join(teams + sub_teams)
+        if not is_tech_intern_role(title, dept):
+            continue
+
+        raw_locs = job.get("locations")
+        locs = [str(x).strip() for x in raw_locs[:4] if x] if isinstance(raw_locs, list) else []
+        location = " | ".join(locs)
+        link = f"https://www.metacareers.com/jobs/{quote(jid, safe='')}"
+        rows.append(_make_raw_row(company, title, location, "", link))
+    return rows
+
+
+def _fetch_ibm(session: requests.Session, entry: dict[str, Any],
+               now: datetime) -> list[dict[str, Any]]:
+    del now  # IBM search API results carry no posting timestamp; snapshot diff detects new IDs.
+    company = entry["company"]
+    data = _get_json(
+        session,
+        "https://www-api.ibm.com/search/api/v2",
+        post_body={
+            "appId": "careers",
+            "scopes": ["careers2"],
+            "query": {
+                "bool": {
+                    "must": [{
+                        "simple_query_string": {
+                            "query": "intern",
+                            "fields": ["title^5", "keywords"],
+                        }
+                    }]
+                }
+            },
+            "_source": [
+                "title",
+                "url",
+                "field_keyword_05",
+                "field_keyword_08",
+                "field_keyword_17",
+                "field_keyword_18",
+                "field_keyword_19",
+            ],
+            "size": 100,
+            "from": 0,
+        },
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Origin": "https://www.ibm.com",
+            "Referer": "https://www.ibm.com/careers/search",
+        },
+    )
+    hits_obj = data.get("hits") if isinstance(data, dict) else None
+    hits = hits_obj.get("hits") if isinstance(hits_obj, dict) else None
+    if not isinstance(hits, list):
+        raise ValueError("unexpected IBM careers search payload")
+
+    rows: list[dict[str, Any]] = []
+    for hit in hits:
+        if not isinstance(hit, dict):
+            continue
+        src = hit.get("_source")
+        if not isinstance(src, dict):
+            continue
+        title = str(src.get("title") or "").strip()
+        if not title or not _INTERN_COOP_RE.search(title):
+            continue
+        dept = str(src.get("field_keyword_08") or "").strip()
+        if not is_tech_intern_role(title, dept):
+            continue
+        link = _valid_https_url(str(src.get("url") or ""))
+        if not link:
+            continue
+        location = str(src.get("field_keyword_19") or src.get("field_keyword_05") or "").strip()
+        rows.append(_make_raw_row(company, title, location, "", link))
+    return rows
+
+
+def _fetch_shopify(session: requests.Session, entry: dict[str, Any],
+                   now: datetime) -> list[dict[str, Any]]:
+    del now  # Shopify search cards carry no posting date; snapshot diff detects new UUIDs.
+    company = entry["company"]
+    resp = _request_with_retry(
+        session,
+        "https://www.shopify.com/careers/search",
+        params={"keywords": "intern"},
+        headers={
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+        },
+    )
+    soup = BeautifulSoup(resp.text, "html.parser")
+    rows: list[dict[str, Any]] = []
+    seen_links: set[str] = set()
+    for anchor in soup.find_all("a", href=True):
+        href = str(anchor["href"]).strip()
+        if not _SHOPIFY_JOB_HREF_RE.match(href):
+            continue
+        heading = anchor.select_one("h2, h3, h4")
+        title = " ".join(
+            (heading.get_text(" ", strip=True) if heading else anchor.get_text(" ", strip=True)).split()
+        )
+        if not title or not _INTERN_COOP_RE.search(title):
+            continue
+        if not is_tech_intern_role(title):
+            continue
+        link = _valid_https_url(f"https://www.shopify.com{href}")
+        if not link or link in seen_links:
+            continue
+        seen_links.add(link)
+        location = ""
+        if heading:
+            full_txt = " ".join(anchor.get_text(" ", strip=True).split())
+            remainder = full_txt.replace(title, "", 1).strip(" -·|")
+            if remainder and len(remainder) <= 80:
+                location = remainder
+        rows.append(_make_raw_row(company, title, location, "", link))
+    return rows
+
+
+_TESLA_STATE_URL = "https://www.tesla.com/cua-api/apps/careers/state"
+_TESLA_HEADERS = {
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://www.tesla.com/careers/search/",
+    "Sec-Fetch-Dest": "empty",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Site": "same-origin",
+}
+
+
+def _tesla_get_json(url: str) -> dict[str, Any]:
+    """Fetch Tesla's careers state JSON using Chrome TLS/HTTP2 impersonation.
+
+    Tesla's Akamai Bot Manager rejects HTTP/1.1 (requests) and Python OpenSSL/h2
+    (httpx) with HTTP 403, while Chrome TLS+HTTP/2 via curl_cffi receives the
+    entire JSON job catalogue in a single GET. WAF/challenge blocks raise
+    RateLimitError so datacenter runner IP throttling never fails the run.
+    """
+    try:
+        from curl_cffi import requests as cffi_requests
+    except ImportError as exc:
+        raise RuntimeError(
+            "tesla adapter requires curl_cffi (pip install curl_cffi)"
+        ) from exc
+
+    last_err: Exception | None = None
+    for attempt in range(2):
+        try:
+            resp = cffi_requests.get(
+                url,
+                impersonate="chrome",
+                headers=_TESLA_HEADERS,
+                timeout=ATS_TIMEOUT,
+            )
+        except Exception as exc:
+            last_err = exc
+            if attempt == 0:
+                time.sleep(1.5)
+                continue
+            raise
+        if resp.status_code in (403, 429, 503):
+            raise RateLimitError(f"HTTP {resp.status_code} (Akamai WAF) for {url}")
+        if resp.status_code in (500, 502, 504) and attempt == 0:
+            time.sleep(1.5)
+            continue
+        if resp.status_code >= 400:
+            raise RuntimeError(f"HTTP {resp.status_code} for {url}")
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            snippet = (resp.text or "")[:200].lower()
+            if "<html" in snippet or "access denied" in snippet:
+                raise RateLimitError(f"Akamai HTML challenge for {url}") from exc
+            raise ValueError(f"invalid JSON from {url}") from exc
+        if not isinstance(data, dict) or not isinstance(data.get("listings"), list):
+            raise ValueError("unexpected Tesla careers state payload")
+        return data
+    raise last_err or RuntimeError(f"failed to fetch {url}")
+
+
+def _fetch_tesla(session: requests.Session, entry: dict[str, Any],
+                 now: datetime) -> list[dict[str, Any]]:
+    del session, now  # Uses curl_cffi Chrome TLS/H2; state JSON has no post date.
+    company = entry["company"]
+    data = _tesla_get_json(_TESLA_STATE_URL)
+    lookup = data.get("lookup") if isinstance(data.get("lookup"), dict) else {}
+    locations_map = lookup.get("locations") if isinstance(lookup.get("locations"), dict) else {}
+    departments_map = lookup.get("departments") if isinstance(lookup.get("departments"), dict) else {}
+    sites_map = lookup.get("sites") if isinstance(lookup.get("sites"), dict) else {}
+
+    loc_to_country: dict[str, str] = {}
+    for reg in data.get("geo") or []:
+        if not isinstance(reg, dict):
+            continue
+        for site in reg.get("sites") or []:
+            if not isinstance(site, dict):
+                continue
+            site_id = str(site.get("id") or "").strip().upper()
+            if not site_id:
+                continue
+            cities = site.get("cities")
+            if isinstance(cities, dict):
+                for lids in cities.values():
+                    if isinstance(lids, list):
+                        for lid in lids:
+                            loc_to_country[str(lid)] = site_id
+            for state in site.get("states") or []:
+                if not isinstance(state, dict):
+                    continue
+                st_cities = state.get("cities")
+                if isinstance(st_cities, dict):
+                    for lids in st_cities.values():
+                        if isinstance(lids, list):
+                            for lid in lids:
+                                loc_to_country[str(lid)] = site_id
+
+    rows: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for job in data.get("listings") or []:
+        if not isinstance(job, dict):
+            continue
+        jid = str(job.get("id") or "").strip()
+        title = str(job.get("t") or "").strip()
+        if not jid or jid in seen_ids or not title:
+            continue
+        if not _INTERN_COOP_RE.search(title):
+            continue
+        dept = str(departments_map.get(str(job.get("dp") or "")) or "").strip()
+        if not is_tech_intern_role(title, dept):
+            continue
+        seen_ids.add(jid)
+
+        lid = str(job.get("l") or "").strip()
+        loc_label = str(locations_map.get(lid) or "").strip()
+        country = loc_to_country.get(lid, "")
+        low_loc = loc_label.lower()
+        if country == "US":
+            if "usa" not in low_loc and "united states" not in low_loc:
+                location = f"{loc_label}, USA" if loc_label else "USA"
+            else:
+                location = loc_label
+        elif country == "CA":
+            if "canada" not in low_loc:
+                location = f"{loc_label}, Canada" if loc_label else "Canada"
+            else:
+                location = loc_label
+        elif country and country in sites_map:
+            country_name = str(sites_map[country]).strip()
+            if country_name and country_name.lower() not in low_loc:
+                location = f"{loc_label}, {country_name}" if loc_label else country_name
+            else:
+                location = loc_label
+        else:
+            location = loc_label
+
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+        if slug:
+            raw_link = f"https://www.tesla.com/careers/search/job/{slug}-{quote(jid, safe='')}"
+        else:
+            raw_link = f"https://www.tesla.com/careers/search/job/{quote(jid, safe='')}"
+        link = _valid_https_url(raw_link)
+        if not link:
+            continue
+        rows.append(_make_raw_row(company, title, location, "", link))
+    return rows
+
+
 _FETCHERS = {
     "greenhouse": _fetch_greenhouse,
     "ashby": _fetch_ashby,
@@ -1275,6 +2073,16 @@ _FETCHERS = {
     "smartrecruiters": _fetch_smartrecruiters,
     "oracle": _fetch_oracle,
     "deshaw": _fetch_deshaw,
+    "jibe": _fetch_jibe,
+    "radancy": _fetch_radancy,
+    "avature": _fetch_avature,
+    "attrax": _fetch_attrax,
+    "successfactors_rss": _fetch_successfactors_rss,
+    "apple": _fetch_apple,
+    "meta": _fetch_meta,
+    "ibm": _fetch_ibm,
+    "shopify": _fetch_shopify,
+    "tesla": _fetch_tesla,
 }
 
 

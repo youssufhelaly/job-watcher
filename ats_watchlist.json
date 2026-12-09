@@ -3,16 +3,44 @@
   "companies": [
     {"ats": "google", "company": "Google", "priority": "fast"},
     {"ats": "amazon", "company": "Amazon", "priority": "fast"},
+    {"ats": "apple", "company": "Apple", "priority": "fast"},
+    {"ats": "meta", "company": "Meta", "priority": "fast"},
+    {"ats": "tesla", "company": "Tesla", "priority": "fast"},
+    {"ats": "shopify", "company": "Shopify"},
+    {"ats": "ibm", "company": "IBM"},
     {"ats": "eightfold_pcsx", "company": "Microsoft", "host": "apply.careers.microsoft.com", "domain": "microsoft.com", "priority": "fast"},
     {"ats": "eightfold_v2", "company": "Netflix", "host": "explore.jobs.netflix.net", "domain": "netflix.com", "priority": "fast"},
     {"ats": "deshaw", "company": "D. E. Shaw", "priority": "fast"},
 
+    {"ats": "jibe", "company": "AMD", "host": "careers.amd.com", "priority": "fast"},
+    {"ats": "jibe", "company": "Garmin", "host": "careers.garmin.com"},
+    {"ats": "jibe", "company": "Keysight", "host": "jobs.keysight.com"},
+    {"ats": "jibe", "company": "Schneider Electric", "host": "careers.se.com"},
+
+    {"ats": "radancy", "company": "Arm Holdings", "host": "careers.arm.com", "path": "/en/search-jobs/intern", "priority": "fast"},
+    {"ats": "radancy", "company": "Intuit", "host": "jobs.intuit.com", "path": "/search-jobs/intern"},
+
+    {"ats": "avature", "company": "Synopsys", "host": "synopsys.avature.net", "path": "/careers/SearchJobs/intern"},
+    {"ats": "avature", "company": "Sandisk", "host": "avature.sandisk.com", "path": "/careers/SearchJobs/intern"},
+
+    {"ats": "attrax", "company": "SAP", "host": "jobs.sap.com", "path": "/en/jobs/"},
+    {"ats": "attrax", "company": "ADP", "host": "jobs.adp.com", "path": "/en/jobs/"},
+
+    {"ats": "successfactors_rss", "company": "Seagate Technology", "host": "seagatecareers.com", "path": "/services/rss/job/"},
+    {"ats": "successfactors_rss", "company": "TE Connectivity", "host": "careers.te.com", "path": "/services/rss/job/"},
+
     {"ats": "eightfold_pcsx", "company": "Qualcomm", "host": "careers.qualcomm.com", "domain": "qualcomm.com"},
+    {"ats": "eightfold_pcsx", "company": "Lam Research", "host": "lamresearch.eightfold.ai", "domain": "lamresearch.com"},
+    {"ats": "eightfold_pcsx", "company": "MercadoLibre", "host": "mercadolibre.eightfold.ai", "domain": "mercadolibre.com"},
     {"ats": "eightfold_pcsx", "company": "Morgan Stanley", "host": "morganstanley.eightfold.ai", "domain": "morganstanley.com"},
     {"ats": "eightfold_pcsx", "company": "Ericsson", "host": "jobs.ericsson.com", "domain": "ericsson.com"},
     {"ats": "eightfold_pcsx", "company": "Boston Scientific", "host": "bostonscientific.eightfold.ai", "domain": "bostonscientific.com"},
     {"ats": "eightfold_pcsx", "company": "Eaton", "host": "eaton.eightfold.ai", "domain": "eaton.com"},
 
+    {"ats": "oracle", "company": "Uber", "host": "iaziqy.fa.ocs.oraclecloud.com", "site": "CX_1", "priority": "fast"},
+    {"ats": "oracle", "company": "Texas Instruments", "host": "edbz.fa.us2.oraclecloud.com", "site": "CX"},
+    {"ats": "oracle", "company": "Fortinet", "host": "edel.fa.us2.oraclecloud.com", "site": "CX_2001"},
+    {"ats": "oracle", "company": "Coherent Corp.", "host": "hcwp.fa.us2.oraclecloud.com", "site": "CX_1"},
     {"ats": "oracle", "company": "JPMorgan Chase", "host": "jpmc.fa.oraclecloud.com", "site": "CX_1001"},
     {"ats": "oracle", "company": "Oracle", "host": "eeho.fa.us2.oraclecloud.com", "site": "jobsexternal"},
     {"ats": "oracle", "company": "Dell Technologies", "host": "iawmqy.fa.ocs.oraclecloud.com", "site": "careers"},
@@ -20,6 +48,8 @@
     {"ats": "oracle", "company": "BNY", "host": "eofe.fa.us2.oraclecloud.com", "site": "CX_1001"},
     {"ats": "oracle", "company": "DTCC", "host": "ebxr.fa.us2.oraclecloud.com", "site": "CX_1"},
 
+    {"ats": "smartrecruiters", "company": "ServiceNow", "slug": "ServiceNow"},
+    {"ats": "smartrecruiters", "company": "Delta Electronics", "slug": "DeltaElectronics"},
     {"ats": "smartrecruiters", "company": "Arista Networks", "slug": "AristaNetworks"},
     {"ats": "smartrecruiters", "company": "Bosch", "slug": "BoschGroup"},
     {"ats": "smartrecruiters", "company": "Ubisoft", "slug": "Ubisoft2"},
@@ -180,13 +210,20 @@
     {"ats": "greenhouse", "company": "Coupang", "slug": "coupang"},
     {"ats": "greenhouse", "company": "Samsung AI Research", "slug": "samsungresearchamericainternship"},
     {"ats": "greenhouse", "company": "Samsung Semiconductor", "slug": "samsungsemiconductor"},
+    {"ats": "greenhouse", "company": "Nintendo", "slug": "nintendo"},
+    {"ats": "greenhouse", "company": "AppLovin", "slug": "applovin"},
+    {"ats": "greenhouse", "company": "SK Hynix America", "slug": "skhynixamerica"},
+    {"ats": "greenhouse", "company": "SK Hynix Memory Solutions", "slug": "skhynixmemorysolutionsamericainc"},
+    {"ats": "greenhouse", "company": "NetEase Games", "slug": "neteasegames"},
 
     {"ats": "lever", "company": "Palantir", "slug": "palantir", "priority": "fast"},
     {"ats": "lever", "company": "Zoox", "slug": "zoox"},
     {"ats": "lever", "company": "Spotify", "slug": "spotify"},
     {"ats": "lever", "company": "Belvedere Trading", "slug": "belvederetrading"},
+    {"ats": "lever", "company": "Veeva Systems", "slug": "veeva"},
 
     {"ats": "workday", "company": "NVIDIA", "tenant": "nvidia", "wd": "wd5", "site": "NVIDIAExternalCareerSite", "priority": "fast"},
+    {"ats": "workday", "company": "Broadcom", "tenant": "broadcom", "wd": "wd1", "site": "External_Career", "priority": "fast"},
     {"ats": "workday", "company": "Salesforce", "tenant": "salesforce", "wd": "wd12", "site": "Futureforce_Internships"},
     {"ats": "workday", "company": "Salesforce", "tenant": "salesforce", "wd": "wd12", "site": "External_Career_Site"},
     {"ats": "workday", "company": "Adobe", "tenant": "adobe", "wd": "wd5", "site": "external_experienced"},
@@ -218,6 +255,17 @@
     {"ats": "workday", "company": "TD Bank", "tenant": "td", "wd": "wd3", "site": "TD_Bank_Careers"},
     {"ats": "workday", "company": "BMO", "tenant": "bmo", "wd": "wd3", "site": "External"},
     {"ats": "workday", "company": "RBC", "tenant": "rbc", "wd": "wd3", "site": "RBCGLOBAL1"},
-    {"ats": "workday", "company": "Ciena", "tenant": "ciena", "wd": "wd5", "site": "Careers"}
+    {"ats": "workday", "company": "Ciena", "tenant": "ciena", "wd": "wd5", "site": "Careers"},
+    {"ats": "workday", "company": "Tencent", "tenant": "tencent", "wd": "wd1", "site": "tencent_careers"},
+    {"ats": "workday", "company": "Applied Materials", "tenant": "amat", "wd": "wd1", "site": "External"},
+    {"ats": "workday", "company": "KLA", "tenant": "kla", "wd": "wd1", "site": "Search"},
+    {"ats": "workday", "company": "Tokyo Electron", "tenant": "tel", "wd": "wd3", "site": "TEL-Careers"},
+    {"ats": "workday", "company": "NXP Semiconductors", "tenant": "nxp", "wd": "wd3", "site": "careers"},
+    {"ats": "workday", "company": "Booking Holdings", "tenant": "priceline", "wd": "wd1", "site": "bookingholdings"},
+    {"ats": "workday", "company": "Hewlett Packard Enterprise", "tenant": "hpe", "wd": "wd5", "site": "Jobsathpe"},
+    {"ats": "workday", "company": "Lumentum", "tenant": "lumentum", "wd": "wd5", "site": "LITE"},
+    {"ats": "workday", "company": "eBay", "tenant": "ebay", "wd": "wd5", "site": "apply"},
+    {"ats": "workday", "company": "Equinix", "tenant": "equinix", "wd": "wd1", "site": "external"},
+    {"ats": "workday", "company": "Monolithic Power Systems", "tenant": "monolithicpower", "wd": "wd12", "site": "MPS_Careers"}
   ]
 }
