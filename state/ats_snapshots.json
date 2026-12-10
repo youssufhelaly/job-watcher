@@ -141,7 +141,9 @@
 "ats:attrax/jobs.adp.com": [],
 "ats:attrax/jobs.sap.com": [],
 "ats:avature/avature.sandisk.com": [],
-"ats:avature/synopsys.avature.net": [],
+"ats:avature/synopsys.avature.net": [
+"synopsys.avature.net/careers/jobdetail/19910"
+],
 "ats:deshaw/internships": [
 "deshaw.com/careers/quantitative-researcher-intern-new-york-summer-2027-5890",
 "deshaw.com/careers/software-developer-intern-new-york-summer-2027-5894"
@@ -268,7 +270,6 @@
 "ats:greenhouse/flowtraders": [],
 "ats:greenhouse/flyzipline": [
 "greenhouse.io/jobs/7893946003",
-"greenhouse.io/jobs/7992001003",
 "greenhouse.io/jobs/8020863003",
 "greenhouse.io/jobs/8020865003"
 ],
