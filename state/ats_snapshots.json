@@ -142,6 +142,7 @@
 "ats:attrax/jobs.sap.com": [],
 "ats:avature/avature.sandisk.com": [],
 "ats:avature/synopsys.avature.net": [
+"synopsys.avature.net/careers/jobdetail/19905",
 "synopsys.avature.net/careers/jobdetail/19910"
 ],
 "ats:deshaw/internships": [
@@ -153,7 +154,6 @@
 ],
 "ats:eightfold/eaton.com": [],
 "ats:eightfold/ericsson.com": [
-"jobs.ericsson.com/careers/job/563121776668598",
 "jobs.ericsson.com/careers/job/563121777707888"
 ],
 "ats:eightfold/lamresearch.com": [],
@@ -465,6 +465,7 @@
 "careers.ibm.com/careers/jobdetail?jobId=130092",
 "careers.ibm.com/careers/jobdetail?jobId=130094",
 "careers.ibm.com/careers/jobdetail?jobId=130103",
+"careers.ibm.com/careers/jobdetail?jobId=130114",
 "careers.ibm.com/careers/jobdetail?jobId=130876",
 "careers.ibm.com/careers/jobdetail?jobId=131135",
 "careers.ibm.com/careers/jobdetail?jobId=131207",
@@ -674,12 +675,10 @@
 ],
 "ats:workday/cisco/cisco_careers": [
 "cisco.myworkdayjobs.com/req/2024111",
-"cisco.myworkdayjobs.com/req/2024552",
 "cisco.myworkdayjobs.com/req/2024641",
-"cisco.myworkdayjobs.com/req/2024756",
-"cisco.myworkdayjobs.com/req/2024757",
 "cisco.myworkdayjobs.com/req/2025180",
-"cisco.myworkdayjobs.com/req/2025375"
+"cisco.myworkdayjobs.com/req/2033704",
+"cisco.myworkdayjobs.com/req/2033710"
 ],
 "ats:workday/crowdstrike/crowdstrikecareers": [
 "crowdstrike.myworkdayjobs.com/req/r30621",
@@ -729,9 +728,7 @@
 "hp.myworkdayjobs.com/req/uni4756",
 "hp.myworkdayjobs.com/req/uni4775"
 ],
-"ats:workday/intel/External": [
-"intel.myworkdayjobs.com/req/jr0287640"
-],
+"ats:workday/intel/External": [],
 "ats:workday/marvell/MarvellCareers": [
 "marvell.myworkdayjobs.com/req/2603783",
 "marvell.myworkdayjobs.com/req/2603865",
@@ -794,11 +791,9 @@
 ],
 "ats:workday/td/TD_Bank_Careers": [],
 "ats:workday/visa/Visa": [
-"visa.myworkdayjobs.com/req/ref091124w",
 "visa.myworkdayjobs.com/req/ref091284w"
 ],
 "ats:workday/visa/Visa_Early_Careers": [
-"visa.myworkdayjobs.com/req/ref091124w",
 "visa.myworkdayjobs.com/req/ref091284w"
 ],
 "ats:workday/workday/Workday": []
