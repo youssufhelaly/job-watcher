@@ -696,9 +696,7 @@
 "boeing.myworkdayjobs.com/req/jr2026530416"
 ],
 "ats:workday/broadcom/External_Career": [],
-"ats:workday/cadence/University_Talent_Intern": [
-"cadence.myworkdayjobs.com/req/r54158"
-],
+"ats:workday/cadence/University_Talent_Intern": [],
 "ats:workday/capitalone/Capital_One": [
 "capitalone.myworkdayjobs.com/req/r1002165",
 "capitalone.myworkdayjobs.com/req/r1006563"
@@ -722,6 +720,7 @@
 "cisco.myworkdayjobs.com/req/2024111",
 "cisco.myworkdayjobs.com/req/2024641",
 "cisco.myworkdayjobs.com/req/2025180",
+"cisco.myworkdayjobs.com/req/2026913",
 "cisco.myworkdayjobs.com/req/2033704",
 "cisco.myworkdayjobs.com/req/2033710"
 ],
@@ -772,7 +771,9 @@
 ],
 "ats:workday/intel/External": [],
 "ats:workday/marvell/MarvellCareers": [],
-"ats:workday/mastercard/Campus": [],
+"ats:workday/mastercard/Campus": [
+"mastercard.myworkdayjobs.com/req/r-287619"
+],
 "ats:workday/micron/External": [
 "micron.myworkdayjobs.com/req/jr117444"
 ],
