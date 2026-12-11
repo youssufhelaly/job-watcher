@@ -621,8 +621,7 @@
 "ats:successfactors_rss/careers.te.com": [],
 "ats:successfactors_rss/seagatecareers.com": [
 "seagatecareers.com/job/1429473600",
-"seagatecareers.com/job/1449487200",
-"seagatecareers.com/job/1457786400"
+"seagatecareers.com/job/1439869200"
 ],
 "ats:tesla/careers": [
 "tesla.com/careers/search/job/275494",
@@ -677,16 +676,7 @@
 "tesla.com/careers/search/job/292511"
 ],
 "ats:workday/adobe/external_experienced": [],
-"ats:workday/analogdevices/External": [
-"analogdevices.myworkdayjobs.com/req/r267465",
-"analogdevices.myworkdayjobs.com/req/r268555",
-"analogdevices.myworkdayjobs.com/req/r269543",
-"analogdevices.myworkdayjobs.com/req/r269552",
-"analogdevices.myworkdayjobs.com/req/r269554",
-"analogdevices.myworkdayjobs.com/req/r269555",
-"analogdevices.myworkdayjobs.com/req/r269868",
-"analogdevices.myworkdayjobs.com/req/r269870"
-],
+"ats:workday/analogdevices/External": [],
 "ats:workday/asml/asmlext1": [
 "asml.myworkdayjobs.com/req/j-00355817",
 "asml.myworkdayjobs.com/req/j-00358860",
@@ -736,10 +726,7 @@
 "cisco.myworkdayjobs.com/req/2033704",
 "cisco.myworkdayjobs.com/req/2033710"
 ],
-"ats:workday/crowdstrike/crowdstrikecareers": [
-"crowdstrike.myworkdayjobs.com/req/r30621",
-"crowdstrike.myworkdayjobs.com/req/r30622"
-],
+"ats:workday/crowdstrike/crowdstrikecareers": [],
 "ats:workday/geaerospace/ge_externalsite": [
 "geaerospace.myworkdayjobs.com/req/r5040904",
 "geaerospace.myworkdayjobs.com/req/r5043004",
@@ -785,22 +772,17 @@
 "hp.myworkdayjobs.com/req/uni4775"
 ],
 "ats:workday/intel/External": [],
-"ats:workday/marvell/MarvellCareers": [
-"marvell.myworkdayjobs.com/req/2603783",
-"marvell.myworkdayjobs.com/req/2603865",
-"marvell.myworkdayjobs.com/req/2604006",
-"marvell.myworkdayjobs.com/req/2604465",
-"marvell.myworkdayjobs.com/req/2604571"
-],
+"ats:workday/marvell/MarvellCareers": [],
 "ats:workday/mastercard/Campus": [],
 "ats:workday/micron/External": [
-"micron.myworkdayjobs.com/req/jr115941"
+"micron.myworkdayjobs.com/req/jr117444"
 ],
 "ats:workday/monolithicpower/MPS_Careers": [
 "monolithicpower.myworkdayjobs.com/req/r-1756"
 ],
 "ats:workday/ngc/northrop_grumman_external_site": [
-"ngc.myworkdayjobs.com/req/r10263029"
+"ngc.myworkdayjobs.com/req/r10248910",
+"ngc.myworkdayjobs.com/req/r10249196"
 ],
 "ats:workday/nvidia/NVIDIAExternalCareerSite": [
 "nvidia.myworkdayjobs.com/req/jr2028524",
