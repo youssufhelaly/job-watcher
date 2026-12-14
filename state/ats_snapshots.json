@@ -35,7 +35,6 @@
 "ats:ashby/applied": [],
 "ats:ashby/baseten": [],
 "ats:ashby/bedrock-robotics": [
-"jobs.ashbyhq.com/bedrock-robotics/0331551e-c18e-428a-8e91-e6cb25c9c2e8",
 "jobs.ashbyhq.com/bedrock-robotics/77759050-75f5-45ed-a3a8-35b665daaadc",
 "jobs.ashbyhq.com/bedrock-robotics/8927dd7e-a48d-49a2-92eb-09ec059432f4",
 "jobs.ashbyhq.com/bedrock-robotics/8c7bad61-50e3-4702-be36-72e9b72a9760",
@@ -566,8 +565,7 @@
 ],
 "ats:oracle/ebxr.fa.us2.oraclecloud.com/CX_1": [],
 "ats:oracle/edbz.fa.us2.oraclecloud.com/CX": [
-"edbz.fa.us2.oraclecloud.com/job/25020320",
-"edbz.fa.us2.oraclecloud.com/job/25020328"
+"edbz.fa.us2.oraclecloud.com/job/25020320"
 ],
 "ats:oracle/edel.fa.us2.oraclecloud.com/CX_2001": [],
 "ats:oracle/eeho.fa.us2.oraclecloud.com/jobsexternal": [],
@@ -678,7 +676,8 @@
 "capitalone.myworkdayjobs.com/req/r1007266",
 "capitalone.myworkdayjobs.com/req/r1007268",
 "capitalone.myworkdayjobs.com/req/r1007269",
-"capitalone.myworkdayjobs.com/req/r1007271"
+"capitalone.myworkdayjobs.com/req/r1007271",
+"capitalone.myworkdayjobs.com/req/r1007273"
 ],
 "ats:workday/cibc/campus": [
 "cibc.myworkdayjobs.com/req/2618322"
