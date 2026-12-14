@@ -2130,6 +2130,43 @@ def _nonce(item: dict) -> str:
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:25]
 
 
+def _recent_channel_job_urls(limit: int = 100) -> set[str]:
+    """Normalized job URLs on the channel's most recent cards.
+
+    The local Mac sidecar (applier/tesla_watcher.py) posts straight to the
+    channel without touching the repo ledger, so the channel itself is the
+    only record this run can see of what it already sent. Best effort: any
+    failure returns an empty set and posting carries on as before.
+    """
+    if not POST_AS_BOT or DRY_RUN:
+        return set()
+    try:
+        resp = requests.get(
+            f"{DISCORD_API}/channels/{DISCORD_CHANNEL_ID}/messages",
+            headers={"Authorization": f"Bot {DISCORD_BOT_TOKEN}"},
+            params={"limit": min(max(limit, 1), 100)},
+            timeout=20,
+        )
+        if resp.status_code != 200:
+            print(f"Recent-channel check skipped (Discord returned {resp.status_code}).")
+            return set()
+        messages = resp.json()
+    except (requests.RequestException, ValueError) as e:
+        print(f"Recent-channel check skipped: {e}")
+        return set()
+
+    urls: set[str] = set()
+    for msg in messages if isinstance(messages, list) else []:
+        for emb in msg.get("embeds") or []:
+            if isinstance(emb.get("url"), str):
+                urls.add(normalize_url(emb["url"]))
+        for row in msg.get("components") or []:
+            for child in row.get("components") or []:
+                if isinstance(child.get("url"), str):
+                    urls.add(normalize_url(child["url"]))
+    return urls
+
+
 def send_jobs_to_discord(pending: list[dict], on_delivered=None) -> list[dict]:
     """Post every new job as its own Discord card, one per message.
 
@@ -2146,8 +2183,20 @@ def send_jobs_to_discord(pending: list[dict], on_delivered=None) -> list[dict]:
     """
     ordered = sorted(pending, key=lambda it: company_tier_for_row(it["row"]).sort_key)
     delivered = []
+    already_in_channel = _recent_channel_job_urls() if ordered else set()
 
     for i, item in enumerate(ordered):
+        link = item["row"].get("link")
+        url = normalize_url(link) if link else ""
+        # Only a requisition URL identifies one posting; an evergreen careers
+        # page is shared by many roles, so its presence proves nothing.
+        if url and url in already_in_channel and _is_requisition(url):
+            print(f"Already in channel, not re-posting: {push_line(item)}")
+            delivered.append(item)
+            if on_delivered:
+                on_delivered(item)
+            continue
+
         payload = {
             "embeds": [build_job_embed(item["repo"], item["row"], item.get("label"))],
             # Phone notifications show content, not the embed.
