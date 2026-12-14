@@ -1,8 +1,6 @@
-"""Local Auto-Fill assistant for job-watcher Discord postings.
+"""Local job-watcher bot.
 
-Listens for '⚡ Auto-Fill' button clicks on supported ATS cards
-(Greenhouse, Ashby, Lever), opens a visible Chrome tab on your Mac,
-fills standard fields + uploads your resume, highlights anything needing
-attention, and stops strictly before Submit so you always review & click
-Submit yourself.
+Runs on your Mac and polls Tesla's careers API from a residential network
+(Tesla blocks GitHub Actions' datacenter IPs), posting new internships to the
+same Discord channel as check_jobs.py.
 """

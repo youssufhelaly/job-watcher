@@ -37,7 +37,7 @@ import base64
 import hashlib
 import tempfile
 import time
-from datetime import datetime, timezone, date
+from datetime import datetime, timedelta, timezone, date
 from urllib.parse import urlparse, parse_qs, urlencode, quote
 from pathlib import Path
 
@@ -1766,12 +1766,7 @@ DISCORD_API = "https://discord.com/api/v10"
 # all of that.
 DISCORD_CHANNEL_ID = os.environ.get("DISCORD_CHANNEL_ID")
 POST_AS_BOT = bool(DISCORD_BOT_TOKEN and DISCORD_CHANNEL_ID)
-BUTTON_STYLE_SUCCESS = 3
 BUTTON_STYLE_LINK = 5
-# Attach a green "⚡ Auto-Fill" interactive button next to "Apply" on
-# supported ATS cards (Greenhouse, Ashby, Lever). Handled locally by
-# `python -m applier bot` over the Discord Gateway. Set to 0 to hide.
-ENABLE_AUTOFILL_BUTTON = os.environ.get("ENABLE_AUTOFILL_BUTTON", "1") != "0"
 
 # Nowhere to deliver means the run only prints what it would have sent
 # and persists nothing. Writing state in that mode would mark postings as
@@ -1944,66 +1939,8 @@ def safe_link(row: dict) -> str | None:
     return link
 
 
-_GREENHOUSE_HOSTS = frozenset({
-    "boards.greenhouse.io",
-    "job-boards.greenhouse.io",
-    "boards.eu.greenhouse.io",
-    "job-boards.eu.greenhouse.io",
-})
-_LEVER_HOSTS = frozenset({"jobs.lever.co", "jobs.eu.lever.co"})
-_GREENHOUSE_JOB_PATH_RE = re.compile(r"^/(?:[^/]+/)+jobs/\d+(?:/.*)?$", re.IGNORECASE)
-_UUID_LIKE_RE = re.compile(r"^[0-9a-f]{8,}(?:-[0-9a-f]{4,}){0,4}$", re.IGNORECASE)
-
-
-def detect_autofill_ats(url: str) -> str | None:
-    """Return 'greenhouse', 'ashby', or 'lever' if URL is a supported single-job
-    posting for the local Auto-Fill button, else None.
-    """
-    if not url or not isinstance(url, str):
-        return None
-    try:
-        parsed = urlparse(url.strip())
-    except ValueError:
-        return None
-    if parsed.scheme not in ("http", "https"):
-        return None
-    host = (parsed.hostname or "").lower()
-    path = parsed.path or ""
-    query = parse_qs(parsed.query)
-
-    # Greenhouse: direct boards/job-boards URL or custom career site with ?gh_jid=<digits>
-    gh_jid = (query.get("gh_jid") or [""])[0].strip()
-    if host in _GREENHOUSE_HOSTS:
-        if _GREENHOUSE_JOB_PATH_RE.match(path):
-            return "greenhouse"
-        if path.rstrip("/").lower().endswith("/embed/job_app") and (query.get("token") or [""])[0].strip().isdigit():
-            return "greenhouse"
-        if gh_jid.isdigit():
-            return "greenhouse"
-        return None
-    if gh_jid.isdigit():
-        return "greenhouse"
-
-    # Ashby: jobs.ashbyhq.com/<company-slug>/<job-uuid>[/application]
-    if host == "jobs.ashbyhq.com":
-        parts = [p for p in path.split("/") if p]
-        if len(parts) >= 2 and parts[0].lower() != "embed" and _UUID_LIKE_RE.match(parts[1]):
-            return "ashby"
-        return None
-
-    # Lever: jobs.lever.co/<company-slug>/<posting-uuid>[/apply]
-    if host in _LEVER_HOSTS:
-        parts = [p for p in path.split("/") if p]
-        if len(parts) >= 2 and _UUID_LIKE_RE.match(parts[1]):
-            return "lever"
-        return None
-
-    return None
-
-
 def build_apply_button(row: dict) -> list | None:
-    """An action row holding the Apply link button — plus a green 'Auto-Fill'
-    button when the posting is on a supported ATS (Greenhouse, Ashby, Lever).
+    """An action row holding the Apply link button.
 
     Some rows carry no application link at all, or one Discord would
     reject -- both just get a card with no button rather than a failed
@@ -2012,25 +1949,14 @@ def build_apply_button(row: dict) -> list | None:
     link = safe_link(row)
     if not link:
         return None
-    buttons = [{
-        "type": 2,                       # button
-        "style": BUTTON_STYLE_LINK,
-        "label": "Apply",
-        "url": link,
-    }]
-    if ENABLE_AUTOFILL_BUTTON:
-        ats = detect_autofill_ats(link)
-        if ats:
-            buttons.append({
-                "type": 2,               # button
-                "style": BUTTON_STYLE_SUCCESS,
-                "label": "Auto-Fill",
-                "emoji": {"name": "\u26a1"},
-                "custom_id": f"autofill:{ats}",
-            })
     return [{
         "type": 1,                       # action row
-        "components": buttons,
+        "components": [{
+            "type": 2,                   # button
+            "style": BUTTON_STYLE_LINK,
+            "label": "Apply",
+            "url": link,
+        }],
     }]
 
 
@@ -2255,6 +2181,44 @@ def _log_delivery(item: dict, now: str) -> None:
         }) + "\n")
 
 
+# The log is committed every run, so it is trimmed rather than left to grow
+# forever. The daily digest only reads the last 24 hours.
+LOG_RETENTION_DAYS = int(os.environ.get("LOG_RETENTION_DAYS", "60"))
+
+
+def trim_delivery_log(now_dt: datetime) -> int:
+    """Drop log lines older than LOG_RETENTION_DAYS. Returns how many were dropped.
+
+    Lines without a parseable seen_at are kept: losing an entry is worse
+    than keeping one that should have aged out.
+    """
+    if DRY_RUN or LOG_RETENTION_DAYS <= 0 or not LOG_FILE.exists():
+        return 0
+    cutoff = now_dt - timedelta(days=LOG_RETENTION_DAYS)
+    kept: list[str] = []
+    dropped = 0
+    with open(LOG_FILE, encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            try:
+                seen = datetime.fromisoformat(json.loads(line)["seen_at"])
+                if seen.tzinfo is None:
+                    seen = seen.replace(tzinfo=timezone.utc)
+            except (ValueError, KeyError, TypeError):
+                kept.append(line)
+                continue
+            if seen < cutoff:
+                dropped += 1
+            else:
+                kept.append(line)
+    if dropped:
+        tmp = LOG_FILE.with_suffix(".jsonl.tmp")
+        tmp.write_text("".join(kept), encoding="utf-8")
+        os.replace(tmp, LOG_FILE)
+    return dropped
+
+
 def main():
     STATE_DIR.mkdir(exist_ok=True)
     if DRY_RUN:
@@ -2362,7 +2326,7 @@ def main():
         ats_seeded_boards = 0
         ats_seeded_rows = 0
         ats_new_count = 0
-        ats_rate_limited = 0
+        ats_rate_limited: list[str] = []
         for entry, raw_rows, err in poll_ats_watchlist(ats_watchlist, now=now_dt):
             src_key = ats_source_id(entry)
             display_label = ats_display_label(entry)
@@ -2372,7 +2336,7 @@ def main():
                     # does not mean a board is dead; clear any stale count so
                     # it never triggers false "dead source" workflow failures.
                     fetch_failures.pop(src_key, None)
-                    ats_rate_limited += 1
+                    ats_rate_limited.append(src_key)
                     continue
                 fetch_failures[src_key] = int(fetch_failures.get(src_key, 0)) + 1
                 ats_failed_fetch += 1
@@ -2439,11 +2403,13 @@ def main():
             ats_snapshots_updates[src_key] = current_keys
 
         ats_elapsed = time.monotonic() - ats_t0
-        rl_note = f", {ats_rate_limited} rate-limited" if ats_rate_limited else ""
+        rl_note = f", {len(ats_rate_limited)} rate-limited" if ats_rate_limited else ""
         print(f"Direct ATS ({WATCH_LANE}): polled {len(ats_watchlist)} boards in {ats_elapsed:.1f}s "
               f"({ats_fetched} ok{rl_note}, {ats_failed_fetch} failed, "
               f"{ats_seeded_boards} newly seeded [{ats_seeded_rows} jobs], "
               f"{ats_new_count} new fresh candidate(s)).")
+        if ats_rate_limited:
+            print(f"Rate-limited this run: {', '.join(sorted(ats_rate_limited))}")
 
     for repo, path, mode in (SOURCES if run_github_sources else []):
         label = source_id(repo, path)
@@ -2618,6 +2584,11 @@ def main():
     finally:
         if unsaved_cards:
             save_ledger(ledger)
+
+    trimmed = trim_delivery_log(now_dt)
+    if trimmed:
+        print(f"Trimmed {trimmed} delivery log entr{'y' if trimmed == 1 else 'ies'} "
+              f"older than {LOG_RETENTION_DAYS} days.")
 
     # Only what Discord actually accepted goes in the ledger. The rest is
     # remembered in UNDELIVERED_FILE, and its source keeps the old

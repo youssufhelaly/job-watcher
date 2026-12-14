@@ -1,12 +1,10 @@
-# Local Auto-Fill Assistant (`applier/`)
+# Local Bot (`applier/`)
 
-Adds a green **⚡ Auto-Fill** button next to **Apply** on every supported Discord job card (**Greenhouse**, **Ashby**, and **Lever**).
+Tesla's Akamai bot protection blocks GitHub Actions' datacenter IPs, so this small bot runs on your Mac and polls Tesla's careers API from your home network instead. New Tesla internships are posted to the same Discord channel as `check_jobs.py`, in the same card format (footer: **Direct ATS · Tesla (Mac)**).
 
-When you click **⚡ Auto-Fill** in Discord:
-1. Your local listener receives the click directly over the Discord Gateway (no server to host, no public endpoint, no privileged intents).
-2. Chrome opens on your Mac to the application form, uploads your `Resume.pdf`, fills all standard + dropdown + education + EEO + work-authorization fields, and highlights anything needing your attention (essays, CAPTCHAs, ambiguous questions) with a floating **Review & Submit** HUD.
-3. **Auto-Fill NEVER clicks Submit** — you review and click Submit yourself. Once the confirmation page loads, it logs the application to `applier/state/applied.jsonl` and automatically reacts ✅ on the Discord card.
-4. For older cards posted before the button existed: **right-click any card in Discord → Apps → `⚡ Auto-Fill Job`**.
+- It checks `state/notified.json` and the channel's recent messages before posting, and GitHub Actions checks the channel too, so a job is posted once no matter which side finds it first.
+- After a failed poll (e.g. HTTP 429 from Tesla) it waits twice as long before trying again, up to 120 minutes, and returns to the normal interval after the next success.
+- Only one copy can run at a time: a second `bot` exits immediately with the PID of the one already running.
 
 ## Quick Start
 
@@ -17,25 +15,26 @@ uv venv --python 3.13 applier/.venv
 uv pip install --python applier/.venv/bin/python -r applier/requirements.txt
 ```
 
-### 2. Configure your local profile & `.env` (both gitignored)
-- Edit `applier/profile.yaml` (copy from `applier/profile.example.yaml`) — set your `phone` and `work_authorization` (`canada` & `usa`).
-- Copy `applier/.env.example` → `applier/.env` and paste the same `DISCORD_BOT_TOKEN` used in GitHub Actions (plus optionally `ALLOWED_DISCORD_USER_IDS`).
+### 2. Configure `.env` (gitignored)
+Copy `applier/.env.example` → `applier/.env` and paste the same `DISCORD_BOT_TOKEN` used in GitHub Actions.
 
-> **Security note:** `job-watcher` is a public GitHub repo. `applier/.env`, `applier/profile.yaml`, `applier/*.pdf`, `applier/state/`, `applier/browser_profile/`, and `applier/.venv/` are all strictly `.gitignore`d. Never `git add -f` them.
+> **Security note:** `job-watcher` is a public GitHub repo. `applier/.env` and `applier/state/` are `.gitignore`d. Never `git add -f` them.
 
 ### 3. Verify readiness
 ```bash
 applier/.venv/bin/python -m applier check
 ```
 
-### 4. Test on a single URL (no Discord needed)
-```bash
-applier/.venv/bin/python -m applier fill "https://jobs.ashbyhq.com/..." --company "Company" --location "San Francisco, CA"
-```
-
-### 5. Run the Discord button listener
+### 4. Run the bot
 ```bash
 applier/.venv/bin/python -m applier bot
 ```
 
-Leave it running while reviewing `#jobs` or `#shortlist` — or optionally run it automatically at macOS login using a LaunchAgent (`~/Library/LaunchAgents/com.jobwatcher.applier.plist`).
+Or in the background, logging to `applier/state/bot.log`:
+```bash
+nohup applier/.venv/bin/python -u -m applier bot > applier/state/bot.log 2>&1 &
+```
+
+To restart it, stop the running copy first (`kill "$(cat applier/state/bot.pid)"`); otherwise the new one exits because the old one still holds the lock.
+
+`python -m applier tesla [--dry-run | --seed-only]` runs a single poll without starting the bot.

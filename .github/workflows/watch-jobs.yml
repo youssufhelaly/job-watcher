@@ -32,9 +32,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      # checkout@v4 checks out the commit main pointed at when the run was
+      # checkout checks out the commit main pointed at when the run was
       # DISPATCHED. A run that queued behind another would start from state
       # the first run has since replaced, and re-send everything it sent.
       - name: Start from the latest state
@@ -42,7 +42,7 @@ jobs:
           git fetch origin "${GITHUB_REF_NAME}"
           git reset --hard FETCH_HEAD
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 

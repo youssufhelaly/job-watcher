@@ -33,8 +33,7 @@ from typing import Any
 import discord
 from playwright.async_api import async_playwright
 
-from .profile import APPLIER_DIR
-
+APPLIER_DIR = Path(__file__).resolve().parent
 REPO_ROOT = APPLIER_DIR.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -49,6 +48,9 @@ TESLA_SEEN_FILE = APPLIER_DIR / "state" / "tesla_seen.json"
 REPO_LEDGER_FILE = REPO_ROOT / "state" / "notified.json"
 
 DEFAULT_POLL_INTERVAL_MINUTES = 15
+# Retrying a blocked client on a fixed timer tends to keep it blocked, so
+# each consecutive failure doubles the wait, up to this cap.
+MAX_BACKOFF_MINUTES = 120
 
 
 def get_poll_interval_minutes() -> int:
@@ -58,6 +60,13 @@ def get_poll_interval_minutes() -> int:
     except ValueError:
         val = DEFAULT_POLL_INTERVAL_MINUTES
     return max(5, min(180, val))
+
+
+def next_poll_delay_minutes(interval_min: int, consecutive_failures: int) -> int:
+    """The normal interval after a success; doubling per failure after that, capped."""
+    if consecutive_failures <= 0:
+        return interval_min
+    return min(interval_min * 2 ** consecutive_failures, max(interval_min, MAX_BACKOFF_MINUTES))
 
 
 def is_tesla_watch_enabled() -> bool:
@@ -336,7 +345,7 @@ async def poll_tesla_once(
 
 
 async def run_tesla_watcher_loop(client: discord.Client) -> None:
-    """Background asyncio task run inside AutoFillClient."""
+    """Background asyncio task run inside JobsBotClient."""
     await client.wait_until_ready()
     interval_min = get_poll_interval_minutes()
     channel = await resolve_target_channel(client)
@@ -350,9 +359,13 @@ async def run_tesla_watcher_loop(client: discord.Client) -> None:
     ch_name = getattr(channel, "name", str(getattr(channel, "id", "channel")))
     print(f"[tesla-watcher] Active — polling Tesla every {interval_min} min -> #{ch_name}")
 
+    failures = 0
     while not client.is_closed():
         try:
             stats = await poll_tesla_once(channel=channel)
+            if failures:
+                print(f"[tesla-watcher] Recovered after {failures} failed poll(s).")
+            failures = 0
             if stats["seeded"]:
                 pass  # Already logged inside poll_tesla_once
             elif stats["sent"]:
@@ -363,5 +376,7 @@ async def run_tesla_watcher_loop(client: discord.Client) -> None:
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            print(f"[tesla-watcher] Poll error (will retry in {interval_min}m): {exc}")
-        await asyncio.sleep(interval_min * 60)
+            failures += 1
+            delay = next_poll_delay_minutes(interval_min, failures)
+            print(f"[tesla-watcher] Poll error #{failures} in a row (will retry in {delay}m): {exc}")
+        await asyncio.sleep(next_poll_delay_minutes(interval_min, failures) * 60)
