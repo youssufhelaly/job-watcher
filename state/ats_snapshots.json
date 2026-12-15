@@ -600,7 +600,6 @@
 "ats:smartrecruiters/wix2": [],
 "ats:successfactors_rss/careers.te.com": [],
 "ats:successfactors_rss/seagatecareers.com": [
-"seagatecareers.com/job/1440878400",
 "seagatecareers.com/job/1440885900"
 ],
 "ats:tesla/careers": [
@@ -674,7 +673,8 @@
 "capitalone.myworkdayjobs.com/req/r1007273"
 ],
 "ats:workday/cibc/campus": [
-"cibc.myworkdayjobs.com/req/2618322"
+"cibc.myworkdayjobs.com/req/2618322",
+"cibc.myworkdayjobs.com/req/2620124"
 ],
 "ats:workday/ciena/Careers": [
 "ciena.myworkdayjobs.com/req/r031692",
