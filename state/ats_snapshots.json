@@ -579,7 +579,8 @@
 "jobs.smartrecruiters.com/infinitequant/744000157170821"
 ],
 "ats:smartrecruiters/intuitive": [
-"jobs.smartrecruiters.com/intuitive/744000165830379"
+"jobs.smartrecruiters.com/intuitive/744000165830379",
+"jobs.smartrecruiters.com/intuitive/744000167342199"
 ],
 "ats:smartrecruiters/llnl": [
 "jobs.smartrecruiters.com/llnl/3743990016984696",
@@ -730,7 +731,9 @@
 "hp.myworkdayjobs.com/req/uni4756",
 "hp.myworkdayjobs.com/req/uni4775"
 ],
-"ats:workday/intel/External": [],
+"ats:workday/intel/External": [
+"intel.myworkdayjobs.com/req/jr0290009"
+],
 "ats:workday/marvell/MarvellCareers": [],
 "ats:workday/mastercard/Campus": [
 "mastercard.myworkdayjobs.com/req/r-287619",
