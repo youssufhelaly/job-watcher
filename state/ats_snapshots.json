@@ -186,7 +186,8 @@
 "greenhouse.io/jobs/5148079007",
 "greenhouse.io/jobs/5236563007",
 "greenhouse.io/jobs/5265158007",
-"greenhouse.io/jobs/5274037007"
+"greenhouse.io/jobs/5274037007",
+"greenhouse.io/jobs/5275839007"
 ],
 "ats:greenhouse/anthropic": [],
 "ats:greenhouse/applovin": [],
@@ -481,7 +482,9 @@
 "garmin.icims.com/jobs/22650",
 "garmin.icims.com/jobs/23236"
 ],
-"ats:jibe/careers.se.com": [],
+"ats:jibe/careers.se.com": [
+"se.icims.com/jobs/149665"
+],
 "ats:jibe/jobs.keysight.com": [
 "keysight.icims.com/jobs/55093",
 "keysight.icims.com/jobs/56415",
