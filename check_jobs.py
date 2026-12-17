@@ -2519,7 +2519,14 @@ def main():
         problems.append(watchlist_err)
     if fetched == 0 and ats_fetched == 0:
         problems.append("every source failed to fetch")
-    stuck = sorted(l for l, n in fetch_failures.items() if int(n) >= FETCH_ALERT_AFTER)
+    # Fast-lane runs skip non-priority boards and the GitHub lists, whose
+    # failure counts are carried over untouched; only the full lane may
+    # alert on those.
+    polled_labels = {ats_source_id(e) for e in ats_watchlist}
+    if run_github_sources:
+        polled_labels |= {source_id(r, p) for r, p, _ in SOURCES}
+    stuck = sorted(l for l, n in fetch_failures.items()
+                   if int(n) >= FETCH_ALERT_AFTER and l in polled_labels)
     if stuck:
         problems.append(f"no successful fetch in {FETCH_ALERT_AFTER}+ runs for: {', '.join(stuck)} "
                         "(renamed, archived or moved? check SOURCES / ats_watchlist.json)")
