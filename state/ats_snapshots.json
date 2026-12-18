@@ -86,7 +86,9 @@
 "jobs.ashbyhq.com/perplexity/be94e89b-89d5-4f2a-a58b-7929c8d97f92"
 ],
 "ats:ashby/physicalintelligence": [],
-"ats:ashby/pika": [],
+"ats:ashby/pika": [
+"jobs.ashbyhq.com/pika/07a2b29b-2b3e-49ab-8faf-83a63b796153"
+],
 "ats:ashby/plaid": [],
 "ats:ashby/polymarket": [],
 "ats:ashby/poolside": [],
