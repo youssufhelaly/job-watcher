@@ -151,7 +151,9 @@
 "bostonscientific.eightfold.ai/careers/job/563602813568250",
 "bostonscientific.eightfold.ai/careers/job/563602813968810"
 ],
-"ats:eightfold/eaton.com": [],
+"ats:eightfold/eaton.com": [
+"eaton.eightfold.ai/careers/job/687240420337"
+],
 "ats:eightfold/ericsson.com": [
 "jobs.ericsson.com/careers/job/563121777707888"
 ],
@@ -213,7 +215,6 @@
 ],
 "ats:greenhouse/cockroachlabs": [],
 "ats:greenhouse/coinbase": [
-"greenhouse.io/jobs/8168315",
 "greenhouse.io/jobs/8175441",
 "greenhouse.io/jobs/8175471",
 "greenhouse.io/jobs/8415869"
@@ -675,9 +676,6 @@
 ],
 "ats:workday/cisco/cisco_careers": [
 "cisco.myworkdayjobs.com/req/2024111",
-"cisco.myworkdayjobs.com/req/2024641",
-"cisco.myworkdayjobs.com/req/2025180",
-"cisco.myworkdayjobs.com/req/2026913",
 "cisco.myworkdayjobs.com/req/2030131"
 ],
 "ats:workday/crowdstrike/crowdstrikecareers": [],
@@ -731,15 +729,16 @@
 "mastercard.myworkdayjobs.com/req/r-287619",
 "mastercard.myworkdayjobs.com/req/r-287620"
 ],
-"ats:workday/micron/External": [],
+"ats:workday/micron/External": [
+"micron.myworkdayjobs.com/req/jr120703"
+],
 "ats:workday/monolithicpower/MPS_Careers": [],
 "ats:workday/ngc/northrop_grumman_external_site": [
 "ngc.myworkdayjobs.com/req/r10248910",
 "ngc.myworkdayjobs.com/req/r10249196"
 ],
 "ats:workday/nvidia/NVIDIAExternalCareerSite": [
-"nvidia.myworkdayjobs.com/req/jr2031239",
-"nvidia.myworkdayjobs.com/req/jr2031603"
+"nvidia.myworkdayjobs.com/req/jr2031239"
 ],
 "ats:workday/paloaltonetworks/panwexternalcareers": [
 "paloaltonetworks.myworkdayjobs.com/req/jr-011570",
