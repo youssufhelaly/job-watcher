@@ -1,7 +1,15 @@
 {
-"ats:jibe/careers.amd.com": 155,
-"ats:jibe/careers.garmin.com": 77,
-"ats:jibe/careers.se.com": 77,
-"ats:jibe/jobs.keysight.com": 77,
-"ats:oracle/jpmc.fa.oraclecloud.com/CX_1001": 118
+"ats:jibe/careers.amd.com": 156,
+"ats:jibe/careers.garmin.com": 78,
+"ats:jibe/careers.se.com": 78,
+"ats:jibe/jobs.keysight.com": 78,
+"ats:workday/adobe/external_experienced": 1,
+"ats:workday/broadcom/External_Career": 1,
+"ats:workday/cisco/cisco_careers": 1,
+"ats:workday/crowdstrike/crowdstrikecareers": 1,
+"ats:workday/intel/External": 1,
+"ats:workday/nvidia/NVIDIAExternalCareerSite": 1,
+"ats:workday/paloaltonetworks/panwexternalcareers": 1,
+"ats:workday/visa/Visa": 1,
+"ats:workday/visa/Visa_Early_Careers": 1
 }
