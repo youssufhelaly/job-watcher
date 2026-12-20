@@ -447,7 +447,6 @@
 "careers.ibm.com/careers/jobdetail?jobId=128824",
 "careers.ibm.com/careers/jobdetail?jobId=129628",
 "careers.ibm.com/careers/jobdetail?jobId=130094",
-"careers.ibm.com/careers/jobdetail?jobId=130788",
 "careers.ibm.com/careers/jobdetail?jobId=130876",
 "careers.ibm.com/careers/jobdetail?jobId=131135",
 "careers.ibm.com/careers/jobdetail?jobId=131207",
@@ -464,6 +463,7 @@
 "careers.ibm.com/careers/jobdetail?jobId=146960",
 "careers.ibm.com/careers/jobdetail?jobId=148056",
 "careers.ibm.com/careers/jobdetail?jobId=148465",
+"careers.ibm.com/careers/jobdetail?jobId=148558",
 "careers.ibm.com/careers/jobdetail?jobId=148595",
 "careers.ibm.com/careers/jobdetail?jobId=148743",
 "careers.ibm.com/careers/jobdetail?jobId=148769",
@@ -672,10 +672,10 @@
 "ciena.myworkdayjobs.com/req/r032186"
 ],
 "ats:workday/cisco/cisco_careers": [
-"cisco.myworkdayjobs.com/req/2025924",
 "cisco.myworkdayjobs.com/req/2030131"
 ],
 "ats:workday/crowdstrike/crowdstrikecareers": [],
+"ats:workday/ebay/apply": [],
 "ats:workday/geaerospace/ge_externalsite": [
 "geaerospace.myworkdayjobs.com/req/r5040904",
 "geaerospace.myworkdayjobs.com/req/r5043004",
