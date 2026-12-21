@@ -140,6 +140,7 @@
 "ats:attrax/jobs.sap.com": [],
 "ats:avature/avature.sandisk.com": [],
 "ats:avature/synopsys.avature.net": [
+"synopsys.avature.net/careers/jobdetail/19805",
 "synopsys.avature.net/careers/jobdetail/20156"
 ],
 "ats:deshaw/internships": [
@@ -467,7 +468,6 @@
 "careers.ibm.com/careers/jobdetail?jobId=148558",
 "careers.ibm.com/careers/jobdetail?jobId=148595",
 "careers.ibm.com/careers/jobdetail?jobId=148743",
-"careers.ibm.com/careers/jobdetail?jobId=148769",
 "careers.ibm.com/careers/jobdetail?jobId=149047",
 "careers.ibm.com/careers/jobdetail?jobId=149354",
 "careers.ibm.com/careers/jobdetail?jobId=149509",
@@ -735,7 +735,8 @@
 "ngc.myworkdayjobs.com/req/r10249196"
 ],
 "ats:workday/nvidia/NVIDIAExternalCareerSite": [
-"nvidia.myworkdayjobs.com/req/jr2031239"
+"nvidia.myworkdayjobs.com/req/jr2031239",
+"nvidia.myworkdayjobs.com/req/jr2031603"
 ],
 "ats:workday/paloaltonetworks/panwexternalcareers": [
 "paloaltonetworks.myworkdayjobs.com/req/jr-011570",
