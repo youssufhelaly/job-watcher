@@ -1,7 +1,11 @@
 {
-"ats:jibe/careers.amd.com": 1032,
-"ats:jibe/careers.garmin.com": 405,
-"ats:jibe/careers.se.com": 405,
-"ats:jibe/jobs.keysight.com": 405,
-"ats:oracle/jpmc.fa.oraclecloud.com/CX_1001": 97
+"ats:jibe/careers.amd.com": 1033,
+"ats:jibe/careers.garmin.com": 406,
+"ats:jibe/careers.se.com": 406,
+"ats:jibe/jobs.keysight.com": 406,
+"ats:oracle/edbz.fa.us2.oraclecloud.com/CX": 1,
+"ats:oracle/eeho.fa.us2.oraclecloud.com/jobsexternal": 1,
+"ats:oracle/egug.fa.us2.oraclecloud.com/CX_1": 1,
+"ats:oracle/eofe.fa.us2.oraclecloud.com/CX_1001": 1,
+"ats:oracle/jpmc.fa.oraclecloud.com/CX_1001": 98
 }
