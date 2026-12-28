@@ -450,8 +450,8 @@
 "careers.ibm.com/careers/jobdetail?jobId=129628",
 "careers.ibm.com/careers/jobdetail?jobId=130094",
 "careers.ibm.com/careers/jobdetail?jobId=130110",
-"careers.ibm.com/careers/jobdetail?jobId=130788",
 "careers.ibm.com/careers/jobdetail?jobId=130876",
+"careers.ibm.com/careers/jobdetail?jobId=130928",
 "careers.ibm.com/careers/jobdetail?jobId=131135",
 "careers.ibm.com/careers/jobdetail?jobId=131207",
 "careers.ibm.com/careers/jobdetail?jobId=132416",
@@ -732,7 +732,9 @@
 "hp.myworkdayjobs.com/req/uni4756",
 "hp.myworkdayjobs.com/req/uni4775"
 ],
-"ats:workday/intel/External": [],
+"ats:workday/intel/External": [
+"intel.myworkdayjobs.com/req/jr0288283"
+],
 "ats:workday/marvell/MarvellCareers": [
 "marvell.myworkdayjobs.com/req/2605266"
 ],
