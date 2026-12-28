@@ -137,10 +137,11 @@
 "ats:ashby/writer": [],
 "ats:ashby/zip": [],
 "ats:attrax/jobs.adp.com": [],
-"ats:attrax/jobs.sap.com": [],
+"ats:attrax/jobs.sap.com": [
+"jobs.sap.com/jobs/744000168797789"
+],
 "ats:avature/avature.sandisk.com": [],
 "ats:avature/synopsys.avature.net": [
-"synopsys.avature.net/careers/jobdetail/20140",
 "synopsys.avature.net/careers/jobdetail/20210"
 ],
 "ats:deshaw/internships": [
@@ -598,13 +599,11 @@
 "ats:smartrecruiters/wix2": [],
 "ats:successfactors_rss/careers.te.com": [],
 "ats:successfactors_rss/seagatecareers.com": [
-"seagatecareers.com/job/1425237200",
 "seagatecareers.com/job/1435172500",
 "seagatecareers.com/job/1435172900",
 "seagatecareers.com/job/1435177300",
 "seagatecareers.com/job/1435190500",
-"seagatecareers.com/job/1444398200",
-"seagatecareers.com/job/1454120400"
+"seagatecareers.com/job/1436106800"
 ],
 "ats:tesla/careers": [
 "tesla.com/careers/search/job/275494",
