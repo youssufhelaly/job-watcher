@@ -2,7 +2,7 @@
 """
 company_tiers.py
 
-Benchmarks companies against Autodesk (B-tier floor) and assigns a visual
+Benchmarks companies against an A-tier quality floor and assigns a visual
 tier for Discord cards, push notifications, and daily digests.
 
 Tiers (highest to lowest):
@@ -30,9 +30,9 @@ TIERS_PATH = Path(__file__).resolve().parent / "company_tiers.json"
 TIER_RANK = {"S": 0, "A": 1, "B": 2, "E": 3}
 
 # Minimum tier threshold presets (env MIN_COMPANY_TIER).
-# "B" (default) keeps S, A, B, and E (verified high-pay/notable arguables).
-# "A" keeps S and A.
+# "A" (default) keeps S and A.
 # "S" keeps S only.
+# "B" keeps S, A, B, and E (verified high-pay/notable arguables).
 # "all" disables filtering (still assigns visual tiers to ranked companies).
 _TIER_THRESHOLDS = {
     "S": {"S"},
@@ -168,7 +168,7 @@ class CompanyTierClassifier:
 
     def __init__(self, path: Path = TIERS_PATH):
         data = json.loads(path.read_text(encoding="utf-8"))
-        self.min_tier_default = (data.get("min_tier_default") or "B").upper()
+        self.min_tier_default = (data.get("min_tier_default") or "A").upper()
         self.high_pay_hourly_floor = float(
             os.environ.get("HIGH_PAY_HOURLY_FLOOR") or data.get("high_pay_hourly_floor", 35)
         )
@@ -332,8 +332,8 @@ def company_meets_bar(
     pay_text: str = "",
     min_tier: str | None = None,
 ) -> bool:
-    """True if this company meets MIN_COMPANY_TIER (default 'B' = Autodesk+)."""
+    """True if this company meets MIN_COMPANY_TIER (default 'A' = S/A only)."""
     threshold = (min_tier or get_min_company_tier()).upper()
-    allowed = _TIER_THRESHOLDS.get(threshold, _TIER_THRESHOLDS["B"])
+    allowed = _TIER_THRESHOLDS.get(threshold, _TIER_THRESHOLDS["A"])
     res = get_classifier().classify_company(company, pay_text=pay_text)
     return res.tier in allowed

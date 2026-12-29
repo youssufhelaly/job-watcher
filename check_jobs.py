@@ -256,10 +256,9 @@ ALLOWED_REGIONS = None if _allowed.strip().lower() == "all" else {
     r.strip() for r in _allowed.split(",") if r.strip()
 }
 
-# Minimum company quality tier worth alerting on, benchmarked against
-# Autodesk ("B"). "B" keeps S (Elite), A (Great), B (Autodesk level), and
-# E (unlisted high-pay >= $35/hr or prestige-marked arguables). Set to
-# "A" or "S" to tighten further, or "all" to disable company filtering.
+# Minimum company quality tier worth alerting on. "A" keeps S (Elite)
+# and A (Great); set to "S" to alert only on elite companies, or "all"
+# to disable company filtering. B-tier postings are excluded by default.
 MIN_COMPANY_TIER = get_min_company_tier()
 
 # Keep all alerts focused on software-related roles (SWE, AI/ML, Data Eng/
@@ -298,7 +297,7 @@ def keep_row(row: dict, mode: str, label: str = "") -> bool:
     if ALLOWED_REGIONS is not None and region is not None and region not in ALLOWED_REGIONS:
         return False
 
-    # Company quality floor (default "B" = Autodesk level and above).
+    # Company quality floor (default "A" = S and A tiers only).
     if MIN_COMPANY_TIER != "ALL" and not company_meets_bar(
         company, pay_text=pay_text, min_tier=MIN_COMPANY_TIER
     ):
@@ -982,7 +981,7 @@ def fetch_file(owner_repo: str, path: str) -> str:
 # ---------------------------------------------------------------------------
 # Query params that are pure tracking noise and must NOT affect a job's
 # identity. Everything else is preserved, because on these job boards the
-# query string frequently *is* the identity -- e.g. greenhouse's
+# query string frequently *IS* the identity -- e.g. greenhouse's
 # ?gh_jid=123 and ?token=456 point at completely different postings that
 # share one path. Stripping the whole query string merges unrelated jobs
 # together and they silently never get announced.
@@ -1246,7 +1245,8 @@ def normalize_url(url: str) -> str:
     if host.startswith("www."):
         host = host[4:]
     raw_path = parsed.path.rstrip("/")
-    host, path, kept = _canonical_job_path(host, raw_path.lower(), kept, raw_path=raw_path)
+    host, path, kept = _canonical_job_path(
+        host, raw_path.lower(), kept, raw_path=raw_path)
     query = urlencode(sorted(kept.items())) if kept else ""
     return f"{host}{path}" + (f"?{query}" if query else "")
 
@@ -2533,7 +2533,7 @@ def main():
 
     if seeding:
         if ats_snapshots_updates:
-            merged_ats = {k: v for k, v in ats_snapshots.items() if k in active_ats_keys}
+            merged_ats = {k: v for k in ats_snapshots.keys() if k in active_ats_keys}
             merged_ats.update(ats_snapshots_updates)
             _save_json_dict(ATS_SNAPSHOTS_FILE, merged_ats)
         save_ledger(ledger)

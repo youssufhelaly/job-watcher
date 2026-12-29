@@ -1,6 +1,6 @@
 {
-  "description": "Company quality tiers benchmarked against Autodesk (B-tier floor). Companies below B are dropped unless rescued by verified pay (>= $35/hr) or a prestige marker and not blocklisted. Edit freely to promote, demote, add, or block companies.",
-  "min_tier_default": "B",
+  "description": "Company quality tiers. The default floor is A-tier; B-tier and below are filtered unless they meet an explicit high-pay or prestige exception.",
+  "min_tier_default": "A",
   "high_pay_hourly_floor": 35,
   "visuals": {
     "S": {

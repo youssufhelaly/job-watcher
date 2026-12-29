@@ -108,7 +108,6 @@ def main() -> int:
         sections = [
             ("S", "\U0001F451 S-TIER · ELITE"),
             ("A", "\U0001F48E A-TIER · GREAT"),
-            ("B", "\U0001F539 B-TIER · AUTODESK LEVEL"),
             ("E", "\u26A1 ARGUABLE · HIGH PAY / NOTABLE"),
             (None, "OTHER"),
         ]
