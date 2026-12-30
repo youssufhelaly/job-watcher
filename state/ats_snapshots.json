@@ -149,16 +149,9 @@
 "deshaw.com/careers/quantitative-researcher-intern-new-york-summer-2027-5890",
 "deshaw.com/careers/software-developer-intern-new-york-summer-2027-5894"
 ],
-"ats:eightfold/bostonscientific.com": [
-"bostonscientific.eightfold.ai/careers/job/563602813968810"
-],
-"ats:eightfold/eaton.com": [
-"eaton.eightfold.ai/careers/job/687240420337"
-],
-"ats:eightfold/ericsson.com": [
-"jobs.ericsson.com/careers/job/563121777071319",
-"jobs.ericsson.com/careers/job/563121777707888"
-],
+"ats:eightfold/bostonscientific.com": [],
+"ats:eightfold/eaton.com": [],
+"ats:eightfold/ericsson.com": [],
 "ats:eightfold/lamresearch.com": [],
 "ats:eightfold/mercadolibre.com": [],
 "ats:eightfold/microsoft.com": [
@@ -440,44 +433,7 @@
 ],
 "ats:greenhouse/xtxmarketstechnologies": [],
 "ats:greenhouse/zscaler": [],
-"ats:ibm/careers": [
-"careers.ibm.com/careers/jobdetail?jobId=128497",
-"careers.ibm.com/careers/jobdetail?jobId=128790",
-"careers.ibm.com/careers/jobdetail?jobId=128797",
-"careers.ibm.com/careers/jobdetail?jobId=128815",
-"careers.ibm.com/careers/jobdetail?jobId=128818",
-"careers.ibm.com/careers/jobdetail?jobId=128824",
-"careers.ibm.com/careers/jobdetail?jobId=129628",
-"careers.ibm.com/careers/jobdetail?jobId=130094",
-"careers.ibm.com/careers/jobdetail?jobId=130110",
-"careers.ibm.com/careers/jobdetail?jobId=130788",
-"careers.ibm.com/careers/jobdetail?jobId=130928",
-"careers.ibm.com/careers/jobdetail?jobId=131135",
-"careers.ibm.com/careers/jobdetail?jobId=131207",
-"careers.ibm.com/careers/jobdetail?jobId=132416",
-"careers.ibm.com/careers/jobdetail?jobId=132433",
-"careers.ibm.com/careers/jobdetail?jobId=132704",
-"careers.ibm.com/careers/jobdetail?jobId=132776",
-"careers.ibm.com/careers/jobdetail?jobId=137086",
-"careers.ibm.com/careers/jobdetail?jobId=137095",
-"careers.ibm.com/careers/jobdetail?jobId=137106",
-"careers.ibm.com/careers/jobdetail?jobId=137214",
-"careers.ibm.com/careers/jobdetail?jobId=138967",
-"careers.ibm.com/careers/jobdetail?jobId=145992",
-"careers.ibm.com/careers/jobdetail?jobId=146957",
-"careers.ibm.com/careers/jobdetail?jobId=146960",
-"careers.ibm.com/careers/jobdetail?jobId=148056",
-"careers.ibm.com/careers/jobdetail?jobId=148465",
-"careers.ibm.com/careers/jobdetail?jobId=148558",
-"careers.ibm.com/careers/jobdetail?jobId=148595",
-"careers.ibm.com/careers/jobdetail?jobId=148743",
-"careers.ibm.com/careers/jobdetail?jobId=148769",
-"careers.ibm.com/careers/jobdetail?jobId=149047",
-"careers.ibm.com/careers/jobdetail?jobId=149354",
-"careers.ibm.com/careers/jobdetail?jobId=149509",
-"careers.ibm.com/careers/jobdetail?jobId=149511",
-"careers.ibm.com/careers/jobdetail?jobId=53900"
-],
+"ats:ibm/careers": [],
 "ats:jibe/careers.amd.com": [],
 "ats:jibe/careers.garmin.com": [
 "garmin.icims.com/jobs/19858",
@@ -537,10 +493,7 @@
 "jobs.lever.co/palantir/f221738b-e97c-4ce3-a12a-17ada2b855e4"
 ],
 "ats:lever/spotify": [],
-"ats:lever/veeva": [
-"jobs.lever.co/veeva/4738ae75-9f7b-4082-b129-69fb82f6d7b2",
-"jobs.lever.co/veeva/f277bc52-1dd6-4447-ac3b-a6127e625ec7"
-],
+"ats:lever/veeva": [],
 "ats:lever/zoox": [
 "jobs.lever.co/zoox/0168ad29-2fd8-4c91-865c-b9fff8aa30c1",
 "jobs.lever.co/zoox/0f42ac76-3821-4805-8b59-446477d1e1db",
@@ -585,30 +538,14 @@
 "jobs.smartrecruiters.com/infinitequant/744000147163879",
 "jobs.smartrecruiters.com/infinitequant/744000157170821"
 ],
-"ats:smartrecruiters/intuitive": [
-"jobs.smartrecruiters.com/intuitive/744000167342199",
-"jobs.smartrecruiters.com/intuitive/744000168572679",
-"jobs.smartrecruiters.com/intuitive/744000169163197"
-],
-"ats:smartrecruiters/llnl": [
-"jobs.smartrecruiters.com/llnl/3743990016984696",
-"jobs.smartrecruiters.com/llnl/3743990016985486",
-"jobs.smartrecruiters.com/llnl/3743990017471946"
-],
+"ats:smartrecruiters/intuitive": [],
+"ats:smartrecruiters/llnl": [],
 "ats:smartrecruiters/nbcuniversal3": [],
 "ats:smartrecruiters/servicenow": [],
 "ats:smartrecruiters/ubisoft2": [],
 "ats:smartrecruiters/wix2": [],
 "ats:successfactors_rss/careers.te.com": [],
-"ats:successfactors_rss/seagatecareers.com": [
-"seagatecareers.com/job/1406632700",
-"seagatecareers.com/job/1425237200",
-"seagatecareers.com/job/1435172500",
-"seagatecareers.com/job/1435172900",
-"seagatecareers.com/job/1435177300",
-"seagatecareers.com/job/1435190500",
-"seagatecareers.com/job/1436106800"
-],
+"ats:successfactors_rss/seagatecareers.com": [],
 "ats:tesla/careers": [
 "tesla.com/careers/search/job/275494",
 "tesla.com/careers/search/job/281097",
@@ -685,10 +622,10 @@
 "ciena.myworkdayjobs.com/req/r032103",
 "ciena.myworkdayjobs.com/req/r032186"
 ],
-"ats:workday/cisco/cisco_careers": [
-"cisco.myworkdayjobs.com/req/2029867"
+"ats:workday/cisco/cisco_careers": [],
+"ats:workday/crowdstrike/crowdstrikecareers": [
+"crowdstrike.myworkdayjobs.com/req/r30617"
 ],
-"ats:workday/crowdstrike/crowdstrikecareers": [],
 "ats:workday/ebay/apply": [],
 "ats:workday/geaerospace/ge_externalsite": [
 "geaerospace.myworkdayjobs.com/req/r5040904",
@@ -734,9 +671,7 @@
 "hp.myworkdayjobs.com/req/uni4756",
 "hp.myworkdayjobs.com/req/uni4775"
 ],
-"ats:workday/intel/External": [
-"intel.myworkdayjobs.com/req/jr0288283"
-],
+"ats:workday/intel/External": [],
 "ats:workday/marvell/MarvellCareers": [
 "marvell.myworkdayjobs.com/req/2605266"
 ],
