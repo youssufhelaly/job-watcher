@@ -660,15 +660,7 @@
 "globalhr.myworkdayjobs.com/req/01892807",
 "globalhr.myworkdayjobs.com/req/01893003"
 ],
-"ats:workday/hp/externalcareersite": [
-"hp.myworkdayjobs.com/req/3167270",
-"hp.myworkdayjobs.com/req/3167904",
-"hp.myworkdayjobs.com/req/3167906",
-"hp.myworkdayjobs.com/req/3168142",
-"hp.myworkdayjobs.com/req/3171404",
-"hp.myworkdayjobs.com/req/uni4756",
-"hp.myworkdayjobs.com/req/uni4775"
-],
+"ats:workday/hp/externalcareersite": [],
 "ats:workday/intel/External": [],
 "ats:workday/marvell/MarvellCareers": [
 "marvell.myworkdayjobs.com/req/2605266"
@@ -676,10 +668,7 @@
 "ats:workday/mastercard/Campus": [],
 "ats:workday/micron/External": [],
 "ats:workday/monolithicpower/MPS_Careers": [],
-"ats:workday/ngc/northrop_grumman_external_site": [
-"ngc.myworkdayjobs.com/req/r10248910",
-"ngc.myworkdayjobs.com/req/r10249196"
-],
+"ats:workday/ngc/northrop_grumman_external_site": [],
 "ats:workday/nvidia/NVIDIAExternalCareerSite": [
 "nvidia.myworkdayjobs.com/req/jr2032048"
 ],
@@ -715,10 +704,7 @@
 "sec.myworkdayjobs.com/req/r122018",
 "sec.myworkdayjobs.com/req/r122374"
 ],
-"ats:workday/sonyglobal/sonyglobalcareers": [
-"sonyglobal.myworkdayjobs.com/req/jr-119784",
-"sonyglobal.myworkdayjobs.com/req/jr-119975"
-],
+"ats:workday/sonyglobal/sonyglobalcareers": [],
 "ats:workday/td/TD_Bank_Careers": [],
 "ats:workday/visa/Visa": [],
 "ats:workday/visa/Visa_Early_Careers": [],
