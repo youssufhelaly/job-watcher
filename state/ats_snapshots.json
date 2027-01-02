@@ -193,7 +193,9 @@
 "ats:greenhouse/asteralabs": [],
 "ats:greenhouse/block": [],
 "ats:greenhouse/boxinc": [],
-"ats:greenhouse/brex": [],
+"ats:greenhouse/brex": [
+"greenhouse.io/jobs/8936403002"
+],
 "ats:greenhouse/c3iot": [
 "greenhouse.io/jobs/8738918002",
 "greenhouse.io/jobs/8739037002"
